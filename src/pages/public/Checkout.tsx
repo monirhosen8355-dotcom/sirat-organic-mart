@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import CheckoutForm from '../../components/checkout/CheckoutForm'
@@ -22,6 +22,13 @@ const Checkout = () => {
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null)
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZone | null>(null)
   const deliveryCharge = deliveryZone ? DELIVERY_CHARGES[deliveryZone] : 0
+  const leadProducts = useMemo(
+    () => [...new Map(items.map((item) => [
+      item.productId,
+      { id: item.productId, title: item.name },
+    ])).values()],
+    [items]
+  )
 
   // After an order is successfully placed, clearCart() runs and items.length becomes 0.
   // We should not trigger this redirect at that moment, otherwise a race could redirect to
@@ -110,6 +117,7 @@ const Checkout = () => {
             isSubmitting={isSubmitting}
             deliveryZone={deliveryZone}
             onDeliveryZoneChange={setDeliveryZone}
+            leadProducts={leadProducts}
           />
         </div>
 

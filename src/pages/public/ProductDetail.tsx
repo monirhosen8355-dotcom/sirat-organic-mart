@@ -7,11 +7,14 @@ import {
   Star,
   PackageCheck,
   ExternalLink,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getProductBySlug } from '../../services/products/productService'
 import { getApprovedReviews, submitReview } from '../../services/reviews/reviewService'
-import type { Product, Review } from '../../types'
+import type { Product, Review, SiteFooterSettings } from '../../types'
 import { useCartStore } from '../../store/cartStore'
 import { useAuthStore } from '../../store/authStore'
 import ImageGallery from '../../components/product/ImageGallery'
@@ -23,6 +26,7 @@ import Button from '../../components/common/Button'
 import Badge from '../../components/common/Badge'
 import { ProductDetailSkeleton } from '../../components/common/Skeleton'
 import { track } from '../../lib/analytics/track'
+import { DEFAULT_FOOTER_SETTINGS, getFooterSettings } from '../../services/settings/metaPixelSettingsService'
 
 const ProductDetail = () => {
   const { slug } = useParams<{ slug: string }>()
@@ -37,7 +41,22 @@ const ProductDetail = () => {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [showStickyActions, setShowStickyActions] = useState(false)
+  const [showReviewForm, setShowReviewForm] = useState(false)
+  const [footerSettings, setFooterSettings] = useState<SiteFooterSettings>(DEFAULT_FOOTER_SETTINGS)
   const actionsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    getFooterSettings()
+      .then((settings) => {
+        if (!cancelled) setFooterSettings(settings)
+      })
+      .catch((err) => console.error('যোগাযোগের তথ্য লোড করতে সমস্যা হয়েছে:', err))
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!slug) return
@@ -67,7 +86,7 @@ const ProductDetail = () => {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError('There was a problem loading the product. Please try again.')
+          setError('পণ্য লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।')
           console.error(err)
         }
       })
@@ -107,31 +126,31 @@ const ProductDetail = () => {
 
     const rawText = product.fullDescription || product.shortDescription
     const lines = rawText
-      .split(/\n|•|\u2022|\r/)
+      .split(/\r?\n|[•\u2022]/)
       .map((line) => line.replace(/^[\s\-*>]+/, '').trim())
       .filter((line) => line.length > 2)
 
-    if (lines.length === 0) {
-      return [
-        'Farm-fresh sourcing and quality selection',
-        'Carefully packed to preserve freshness',
-        'Made for healthy everyday living',
-      ]
+    if (lines.length > 1 || /[\r\n•\u2022]/.test(rawText)) {
+      return lines.slice(0, 4)
     }
 
-    return lines.slice(0, 4)
+    return (product.shortDescription || rawText)
+      .split(/[।.!?]\s+/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 2)
+      .slice(0, 4)
   }, [product])
 
   const handleReviewSubmit = async (rating: number, comment: string) => {
     if (!product) return
     if (!user) {
-      toast.error('Please log in to leave a review')
+      toast.error('রিভিউ দিতে লগইন করুন')
       navigate('/login')
       return
     }
     await submitReview(product.id, {
       userId: user.uid,
-      userName: user.displayName || 'Customer',
+      userName: user.displayName || 'ক্রেতা',
       rating,
       comment,
     })
@@ -144,28 +163,40 @@ const ProductDetail = () => {
   if (notFound || !product) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-[color:var(--color-text-secondary)]">This product could not be found.</p>
+        <p className="text-[color:var(--color-text-secondary)]">পণ্যটি খুঁজে পাওয়া যায়নি।</p>
         <Link to="/shop" className="text-[color:var(--color-emerald)] underline">
-          Return to shop
+          দোকানে ফিরে যান
         </Link>
       </div>
     )
   }
 
   if (error) {
-    return <p className="py-16 text-center text-red-600">{error}</p>
+    return <p className="py-16 text-center text-red-600">পণ্য লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।</p>
   }
 
   const hasDiscount =
-    product.type !== 'affiliate' &&
-    product.price !== undefined &&
-    !!product.discountPrice &&
-    product.discountPrice < product.price
-  const displayPrice = hasDiscount ? product.discountPrice : product.price
-  const discountPercent = hasDiscount && product.price !== undefined && product.discountPrice !== undefined
-    ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+    product.type === 'affiliate'
+      ? product.price !== undefined &&
+        product.originalPrice !== undefined &&
+        product.originalPrice > product.price
+      : product.price !== undefined &&
+        !!product.discountPrice &&
+        product.discountPrice < product.price
+  const displayPrice = product.type === 'affiliate'
+    ? product.price
+    : hasDiscount ? product.discountPrice : product.price
+  const oldPrice = product.type === 'affiliate' ? product.originalPrice : product.price
+  const discountPercent = hasDiscount && displayPrice !== undefined && oldPrice !== undefined
+    ? Math.round(((oldPrice - displayPrice) / oldPrice) * 100)
     : 0
-  const inStock = product.type !== 'affiliate' && (product.stock ?? 0) > 0
+  const inStock = product.type === 'affiliate' || (product.stock ?? 0) > 0
+  const formatPrice = (price: number) =>
+    `৳${new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 }).format(price)}`
+  const reviewAverage = reviews.length > 0
+    ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+    : product.rating ?? 0
+  const phoneNumber = footerSettings.phone.replace(/[^\d+]/g, '')
 
   const handleAffiliateClick = () => {
     if (!product.affiliateUrl) return
@@ -194,7 +225,7 @@ const ProductDetail = () => {
       value: displayPrice * quantity,
       currency: 'BDT',
     })
-    toast.success('Added to cart')
+    toast.success('কার্টে যোগ হয়েছে')
   }
 
   const handleBuyNow = () => {
@@ -222,68 +253,60 @@ const ProductDetail = () => {
         {product.images[0] && <meta property="og:image" content={product.images[0]} />}
       </Helmet>
 
-      <div className="mx-auto max-w-7xl px-4 py-6 md:py-8">
-        <div className="overflow-hidden rounded-[32px] border border-emerald-100 bg-[linear-gradient(135deg,_rgba(255,255,255,1),_rgba(240,253,244,0.9),_rgba(255,255,255,1))] p-4 shadow-[0_28px_80px_rgba(15,23,42,0.08)] md:p-6">
-          <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+      <div className="mx-auto max-w-7xl px-4 pb-28 pt-4 md:py-8">
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-sm sm:p-5 md:rounded-3xl md:p-7">
+          <div className="grid gap-5 md:gap-8 lg:grid-cols-[1fr_0.9fr]">
             <ImageGallery
               images={product.images}
               productName={product.name}
             />
 
             <div className="flex flex-col justify-center">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                {product.featured && (
-                  <Badge variant="success">Featured</Badge>
-                )}
-                {product.type !== 'affiliate' && (
-                  inStock ? (
-                    <Badge variant="success">In stock</Badge>
-                  ) : (
-                    <Badge variant="danger">Out of stock</Badge>
-                  )
-                )}
-              </div>
-
               <h1 className="mb-3 text-2xl font-semibold tracking-[-0.03em] text-[color:var(--color-deep-green)] md:text-4xl">
                 {product.name}
               </h1>
 
-              <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-[color:var(--color-text-secondary)]">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
-                  <Star className="h-3.5 w-3.5 fill-current" />
-                  {product.rating !== undefined ? product.rating.toFixed(1) : 'New'}
-                </span>
-                <span>
-                  {product.reviewCount ?? 0} reviews
-                </span>
-                {product.type !== 'affiliate' && <span>SKU: {product.sku}</span>}
-              </div>
-
               {displayPrice !== undefined && (
-                <div className="mb-5 flex flex-wrap items-end gap-3">
+                <div className="mb-3 flex flex-wrap items-center gap-2.5">
                   <span className="text-3xl font-bold tracking-[-0.04em] text-[color:var(--color-deep-green)] md:text-4xl">
-                    {product.priceCurrency ? `${product.priceCurrency} ` : '৳'}{displayPrice}
+                    {formatPrice(displayPrice)}
                   </span>
-                  {hasDiscount && (
+                  {hasDiscount && oldPrice !== undefined && (
                     <>
-                      <span className="text-lg text-[color:var(--color-text-secondary)] line-through">
-                        ৳{product.price}
+                      <span className="text-base text-[color:var(--color-text-secondary)] line-through">
+                        {formatPrice(oldPrice)}
                       </span>
                       <span className="rounded-full bg-red-50 px-2.5 py-1 text-sm font-semibold text-red-600">
-                        {discountPercent}% off
+                        {new Intl.NumberFormat('bn-BD').format(discountPercent)}% ছাড়
                       </span>
                     </>
                   )}
                 </div>
               )}
 
-              <p className="mb-6 text-base leading-7 text-[color:var(--color-text-secondary)]">
-                {product.shortDescription}
-              </p>
+              {product.type !== 'affiliate' && (
+                <div className="mb-4">
+                  {inStock ? (
+                    <Badge variant="success">স্টকে আছে</Badge>
+                  ) : (
+                    <Badge variant="danger">স্টক শেষ</Badge>
+                  )}
+                </div>
+              )}
+
+              {featureList.length > 0 && (
+                <ul className="mb-5 grid gap-2">
+                  {featureList.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-sm leading-6 text-[color:var(--color-text-primary)]">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--color-emerald)]" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {product.type === 'affiliate' ? (
                 <div ref={actionsRef} className="flex flex-col gap-3">
-                  <span className="text-xs text-[color:var(--color-text-secondary)]">Affiliate link</span>
                   {product.affiliateUrl ? (
                     <a
                       href={product.affiliateUrl}
@@ -293,91 +316,143 @@ const ProductDetail = () => {
                       className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-button bg-[color:var(--color-emerald)] px-6 text-lg font-medium text-white shadow-sm transition-all duration-200 hover:bg-[color:var(--color-deep-green)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-emerald)] focus-visible:ring-offset-2"
                     >
                       <ExternalLink className="h-5 w-5" aria-hidden="true" />
-                      <span>Buy on partner site</span>
+                      <span>অংশীদার সাইটে কিনুন</span>
                     </a>
                   ) : (
-                    <p className="text-sm text-red-600">The partner link is unavailable.</p>
+                    <p className="text-sm text-red-600">অংশীদার সাইটের লিংকটি পাওয়া যাচ্ছে না।</p>
                   )}
                 </div>
               ) : (
                 <>
-                  <div className="mb-6 flex flex-wrap items-center gap-4">
-                    <span className="text-sm font-medium text-[color:var(--color-text-primary)]">Quantity</span>
+                  <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <span className="text-sm font-medium text-[color:var(--color-text-primary)]">পরিমাণ</span>
                     <QuantitySelector
                       quantity={quantity}
                       onChange={setQuantity}
                       max={product.stock || 1}
                     />
-                    <span className="text-sm text-[color:var(--color-text-secondary)]">
-                      {inStock ? `${product.stock} available` : 'Currently unavailable'}
-                    </span>
                   </div>
 
-                  <div ref={actionsRef} className="flex flex-col gap-3 sm:flex-row">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      fullWidth
-                      disabled={!inStock}
-                      leftIcon={<ShoppingCart className="h-5 w-5" />}
-                      onClick={handleAddToCart}
-                    >
-                      Add to cart
-                    </Button>
+                  <div ref={actionsRef} className="flex items-center gap-2">
                     <Button
                       variant="primary"
                       size="lg"
                       fullWidth
+                      className="min-w-0 flex-1"
                       disabled={!inStock}
                       leftIcon={<Zap className="h-5 w-5" />}
                       onClick={handleBuyNow}
                     >
-                      Buy now
+                      অর্ডার করুন
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!inStock}
+                      leftIcon={<ShoppingCart className="h-4 w-4" />}
+                      className="shrink-0 whitespace-nowrap px-2 text-xs"
+                      onClick={handleAddToCart}
+                    >
+                      কার্টে যোগ করুন
                     </Button>
                   </div>
                 </>
               )}
+
+              <div className="mt-5 grid grid-cols-2 gap-2 border-t border-gray-100 pt-4 text-xs sm:grid-cols-4 sm:text-sm">
+                <div className="col-span-2 flex items-center gap-2 text-[color:var(--color-text-secondary)] sm:col-span-1">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--color-emerald)]" />
+                  ক্যাশ অন ডেলিভারি
+                </div>
+                <Link to="/returns-refunds" className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]">
+                  ফেরতের নিয়ম
+                </Link>
+                {footerSettings.whatsapp && (
+                  <a
+                    href={footerSettings.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]"
+                  >
+                    <MessageCircle className="h-4 w-4 text-green-600" />
+                    হোয়াটসঅ্যাপ
+                  </a>
+                )}
+                <a href={`tel:${phoneNumber}`} className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]">
+                  <Phone className="h-4 w-4" />
+                  ফোন করুন
+                </a>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm md:p-6">
-            <div className="mb-5 flex items-center gap-2">
-              <PackageCheck className="h-5 w-5 text-emerald-600" />
-              <h2 className="text-xl font-semibold text-[color:var(--color-deep-green)]">
-                Product details
-              </h2>
+        <div className="mt-5 rounded-xl border border-gray-200 bg-white px-4 shadow-sm">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-semibold text-[color:var(--color-deep-green)]">
+              <span className="flex items-center gap-2">
+                <PackageCheck className="h-5 w-5 text-emerald-600" />
+                বিস্তারিত
+              </span>
+              <span className="text-xl text-[color:var(--color-text-secondary)] transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <div className="whitespace-pre-line border-t border-gray-100 py-4 text-sm leading-7 text-[color:var(--color-text-primary)]">
+              {product.fullDescription || product.shortDescription}
             </div>
-            <div className="whitespace-pre-line text-sm leading-7 text-[color:var(--color-text-primary)]">
-              {product.fullDescription}
-            </div>
+          </details>
+          {product.type !== 'affiliate' && (
+            <p className="border-t border-gray-100 py-2 text-xs text-gray-400">SKU: {product.sku}</p>
+          )}
+        </div>
 
-            {featureList.length > 0 && (
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {featureList.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex items-start gap-2 rounded-2xl border border-gray-200 bg-stone-50 px-3 py-2.5 text-sm text-[color:var(--color-text-primary)]"
-                  >
-                    <span className="mt-1 h-2 w-2 rounded-full bg-emerald-500" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
+        <div className="mt-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold text-[color:var(--color-deep-green)]">রিভিউ</h2>
+            {reviews.length > 0 && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+                  <Star className="h-4 w-4 fill-current" />
+                  {new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 1 }).format(reviewAverage)}
+                </span>
+                <span className="text-[color:var(--color-text-secondary)]">
+                  ({new Intl.NumberFormat('bn-BD').format(reviews.length)}টি)
+                </span>
+              </div>
             )}
           </div>
 
-        </div>
-
-        <div className="mt-10 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm md:p-6">
-          <h2 className="mb-4 text-xl font-semibold text-[color:var(--color-deep-green)]">
-            Reviews
-          </h2>
-          <div className="mb-6">
-            <ReviewForm onSubmit={handleReviewSubmit} />
-          </div>
-          <ReviewList reviews={reviews} />
+          {reviews.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[color:var(--color-text-secondary)]">এখনো কোনো রিভিউ নেই</p>
+              {!showReviewForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm(true)}
+                  className="rounded-lg border border-emerald-200 px-3 py-2 text-sm font-medium text-[color:var(--color-deep-green)] hover:bg-emerald-50"
+                >
+                  রিভিউ লিখুন
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <ReviewList reviews={reviews} />
+              {!showReviewForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm(true)}
+                  className="mt-4 rounded-lg border border-emerald-200 px-3 py-2 text-sm font-medium text-[color:var(--color-deep-green)] hover:bg-emerald-50"
+                >
+                  রিভিউ লিখুন
+                </button>
+              )}
+            </>
+          )}
+          {showReviewForm && (
+            <div className="mt-4">
+              <ReviewForm onSubmit={handleReviewSubmit} />
+            </div>
+          )}
         </div>
 
         <div className="mt-10">
@@ -386,8 +461,8 @@ const ProductDetail = () => {
       </div>
 
       {showStickyActions && (
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t border-emerald-100 bg-white/95 px-3 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur md:bottom-4 md:left-1/2 md:right-auto md:w-[min(560px,calc(100%-2rem))] md:-translate-x-1/2 md:rounded-2xl md:border md:px-4">
-          <div className="mx-auto flex max-w-7xl gap-3 pb-[env(safe-area-inset-bottom)] md:pb-0">
+        <div className="fixed inset-x-0 bottom-16 z-50 border-t border-gray-100 bg-white/95 px-3 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur md:hidden">
+          <div className="mx-auto max-w-7xl pb-[env(safe-area-inset-bottom)]">
             {product.type === 'affiliate' ? (
               product.affiliateUrl && (
                 <a
@@ -398,32 +473,20 @@ const ProductDetail = () => {
                   className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-button bg-[color:var(--color-emerald)] px-3 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-[color:var(--color-deep-green)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-emerald)] focus-visible:ring-offset-2"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  <span>Buy on partner site</span>
+                  <span>অংশীদার সাইটে কিনুন</span>
                 </a>
               )
             ) : (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  fullWidth
-                  disabled={!inStock}
-                  leftIcon={<ShoppingCart className="h-4 w-4" />}
-                  onClick={handleAddToCart}
-                >
-                  Add to cart
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  fullWidth
-                  disabled={!inStock}
-                  leftIcon={<Zap className="h-4 w-4" />}
-                  onClick={handleBuyNow}
-                >
-                  Order now
-                </Button>
-              </>
+              <Button
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={!inStock}
+                leftIcon={<Zap className="h-5 w-5" />}
+                onClick={handleBuyNow}
+              >
+                অর্ডার করুন
+              </Button>
             )}
           </div>
         </div>

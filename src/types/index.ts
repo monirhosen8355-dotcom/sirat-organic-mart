@@ -32,6 +32,8 @@ export interface HomeBanner {
   id: string
   imageUrl: string
   linkUrl?: string
+  linkTargetType?: 'product' | 'category' | 'path'
+  linkTargetId?: string
   altText: string
   title?: string
   subtitle?: string
@@ -60,6 +62,7 @@ export interface Product {
   price?: number
   priceCurrency?: string
   discountPrice?: number
+  originalPrice?: number
   stock?: number
   sku: string
   affiliateUrl?: string
@@ -70,6 +73,7 @@ export interface Product {
   tags?: string[]
   featured: boolean
   active: boolean
+  showOnMahfil?: boolean
   seoTitle?: string
   seoDescription?: string
   variants?: ProductVariant[]

@@ -7,7 +7,7 @@ import {
   getProductsByCategoryForHome,
 } from '../../services/products/productService'
 import { getActiveCategories } from '../../services/categories/categoryService'
-import { getActiveBannersByPlacement } from '../../services/banners/bannerService'
+import { getActiveBannersByPlacement, resolveBannerLinks } from '../../services/banners/bannerService'
 import type { Product, Category, HomeBanner } from '../../types'
 import ProductCard from '../../components/product/ProductCard'
 import HeroBannerCarousel from '../../components/home/HeroBannerCarousel'
@@ -55,13 +55,18 @@ const Home = () => {
             products: await getProductsByCategoryForHome(category.id, 4),
           }))
         )
+        const [resolvedHero, resolvedMiddle, resolvedTriple] = await Promise.all([
+          resolveBannerLinks(hero),
+          resolveBannerLinks(middle),
+          resolveBannerLinks(triple),
+        ])
 
         if (!cancelled) {
           setFeaturedProducts(products)
           setCategories(allCategories.filter((cat) => cat.active))
-          setHeroBanners(hero)
-          setMiddleBanners(middle)
-          setTripleBanners(triple)
+          setHeroBanners(resolvedHero)
+          setMiddleBanners(resolvedMiddle)
+          setTripleBanners(resolvedTriple)
           setCategorySections(sectionData.filter((item) => item.products.length > 0))
         }
       } catch (err) {

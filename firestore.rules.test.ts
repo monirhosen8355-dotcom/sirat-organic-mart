@@ -12,7 +12,7 @@
 // আগেই ব্যবহার করা হয়েছে) এবং Java (Firestore Emulator চালাতে লাগে)।
 
 import { readFileSync } from 'node:fs'
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 import {
   assertFails,
   assertSucceeds,
@@ -135,6 +135,27 @@ describe('orders', () => {
     const adminDb = testEnv.authenticatedContext('admin1').firestore()
     const { deleteDoc } = await import('firebase/firestore')
     await assertFails(deleteDoc(doc(adminDb, 'orders/o8')))
+  })
+})
+
+describe('incomplete order leads', () => {
+  it('denies public reads and writes', async () => {
+    const publicDb = testEnv.unauthenticatedContext().firestore()
+    const leadRef = doc(publicDb, 'incomplete_orders/lead1')
+    await assertFails(getDoc(leadRef))
+    await assertFails(setDoc(leadRef, { name: 'Rahim' }))
+  })
+
+  it('allows admins to read, update, and delete leads', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx: RulesTestContext) => {
+      await setDoc(doc(ctx.firestore(), 'admins/admin1'), { role: 'admin' })
+      await setDoc(doc(ctx.firestore(), 'incomplete_orders/lead1'), { name: 'Rahim' })
+    })
+    const adminDb = testEnv.authenticatedContext('admin1').firestore()
+    const leadRef = doc(adminDb, 'incomplete_orders/lead1')
+    await assertSucceeds(getDoc(leadRef))
+    await assertSucceeds(updateDoc(leadRef, { name: 'Rahim Uddin' }))
+    await assertSucceeds(deleteDoc(leadRef))
   })
 })
 

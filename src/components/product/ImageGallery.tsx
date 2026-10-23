@@ -12,14 +12,16 @@ interface PointerPosition {
 }
 
 const MAX_ZOOM = 3
+const formatIndex = new Intl.NumberFormat('bn-BD')
 
 const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
-  const safeImages = images.filter(Boolean).slice(0, 4)
+  const safeImages = images.filter(Boolean)
   const [activeIndex, setActiveIndex] = useState(0)
   const [zoom, setZoom] = useState(1)
   const [zoomOrigin, setZoomOrigin] = useState<PointerPosition>({ x: 50, y: 50 })
   const pointers = useRef(new Map<number, PointerPosition>())
   const pinchStart = useRef<{ distance: number; zoom: number } | null>(null)
+  const swipeStarts = useRef(new Map<number, PointerPosition>())
 
   const activeImage = safeImages[activeIndex]
 
@@ -39,6 +41,7 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    swipeStarts.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     event.currentTarget.setPointerCapture(event.pointerId)
 
     if (pointers.current.size === 2) {
@@ -71,8 +74,23 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
   }
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStarts.current.get(event.pointerId)
     pointers.current.delete(event.pointerId)
+    swipeStarts.current.delete(event.pointerId)
     pinchStart.current = null
+    if (
+      safeImages.length > 1 &&
+      pointers.current.size === 0 &&
+      event.pointerType === 'touch' &&
+      zoom === 1 &&
+      start
+    ) {
+      const deltaX = event.clientX - start.x
+      const deltaY = event.clientY - start.y
+      if (Math.abs(deltaX) > 50 && Math.abs(deltaY) < 80) {
+        selectImage((activeIndex + (deltaX < 0 ? 1 : -1) + safeImages.length) % safeImages.length)
+      }
+    }
     if (pointers.current.size === 0 && event.pointerType === 'mouse') setZoom(1)
   }
 
@@ -91,7 +109,7 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
   return (
     <div className="flex flex-col gap-4">
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-[0_30px_80px_rgba(16,24,40,0.08)] lg:aspect-[4/5]"
+        className="relative aspect-square w-full touch-pan-y overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-[0_12px_36px_rgba(16,24,40,0.08)] lg:aspect-square"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -100,12 +118,16 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
           if (event.pointerType === 'mouse') setZoom(1)
         }}
         onWheel={handleWheel}
-        aria-label={`Product image viewer for ${productName}`}
+        aria-label={`${productName} পণ্যের ছবি`}
       >
         {activeImage ? (
           <img
             src={getDetailImageUrl(activeImage)}
-            alt={`${productName} image ${activeIndex + 1}`}
+            alt={`${productName} ছবি ${formatIndex.format(activeIndex + 1)}`}
+            width={800}
+            height={800}
+            loading="eager"
+            fetchPriority="high"
             draggable={false}
             className="h-full w-full select-none object-contain transition-transform duration-150 ease-out"
             style={{
@@ -115,22 +137,22 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-[color:var(--color-text-secondary)]">
-            No image available
+            কোনো ছবি নেই
           </div>
         )}
       </div>
 
       {safeImages.length > 0 && (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {safeImages.map((img, index) => (
             <button
               key={`${img}-${index}`}
               type="button"
               onClick={() => selectImage(index)}
-              aria-label={`View ${productName} image ${index + 1}`}
+              aria-label={`${productName} ছবি ${formatIndex.format(index + 1)} দেখুন`}
               aria-pressed={index === activeIndex}
               className={[
-                'relative aspect-square overflow-hidden rounded-xl border-2 bg-white transition-all duration-200',
+                'relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all duration-200 sm:w-20',
                 index === activeIndex
                   ? 'border-[color:var(--color-emerald)] shadow-md shadow-emerald-100'
                   : 'border-gray-200 opacity-80 hover:border-emerald-200 hover:opacity-100',
@@ -138,7 +160,9 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
             >
               <img
                 src={getThumbnailUrl(img)}
-                alt={`${productName} thumbnail ${index + 1}`}
+                alt={`${productName} ছোট ছবি ${formatIndex.format(index + 1)}`}
+                width={128}
+                height={128}
                 loading="lazy"
                 className="h-full w-full object-contain p-1"
               />

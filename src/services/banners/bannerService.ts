@@ -10,9 +10,71 @@ import {
   orderBy,
 } from 'firebase/firestore'
 import { db } from '../../lib/firebase/config'
-import type { HomeBanner } from '../../types'
+import type { HomeBanner, Product } from '../../types'
+import { getProductById } from '../products/productService'
+import { getCategoryById } from '../categories/categoryService'
 
 const BANNERS_COLLECTION = 'homeBanners'
+
+export function isInternalBannerPath(value: string): boolean {
+  const path = value.trim()
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\') || path.includes('://')) {
+    return false
+  }
+
+  try {
+    return new URL(path, window.location.origin).origin === window.location.origin
+  } catch {
+    return false
+  }
+}
+
+async function getBannerProduct(id: string): Promise<Product | null> {
+  const product = await getProductById(id)
+  if (!product || !product.active || (product.type !== 'affiliate' && (product.stock ?? 0) <= 0)) {
+    return null
+  }
+  return product
+}
+
+export async function resolveBannerLinks(banners: HomeBanner[]): Promise<HomeBanner[]> {
+  return Promise.all(
+    banners.map(async (banner) => {
+      if (banner.linkTargetType === 'product') {
+        if (!banner.linkTargetId) return { ...banner, linkUrl: undefined }
+        try {
+          const product = await getBannerProduct(banner.linkTargetId)
+          return { ...banner, linkUrl: product ? `/product/${product.slug}` : undefined }
+        } catch (error) {
+          console.error(`ব্যানার "${banner.id}"-এর পণ্য লিংক সমাধান করা যায়নি:`, error)
+          return { ...banner, linkUrl: undefined }
+        }
+      }
+
+      if (banner.linkTargetType === 'category') {
+        if (!banner.linkTargetId) return { ...banner, linkUrl: undefined }
+        try {
+          const category = await getCategoryById(banner.linkTargetId)
+          return {
+            ...banner,
+            linkUrl: category?.active ? `/category/${category.slug}` : undefined,
+          }
+        } catch (error) {
+          console.error(`ব্যানার "${banner.id}"-এর ক্যাটাগরি লিংক সমাধান করা যায়নি:`, error)
+          return { ...banner, linkUrl: undefined }
+        }
+      }
+
+      const legacyOrCustomPath = banner.linkUrl?.trim()
+      return {
+        ...banner,
+        linkUrl: legacyOrCustomPath && isInternalBannerPath(legacyOrCustomPath)
+          ? legacyOrCustomPath
+          : undefined,
+      }
+    })
+  )
+}
 
 /**
  * শুধু active banner, `order` অনুযায়ী সাজানো — Home page-এ ব্যবহার হবে।

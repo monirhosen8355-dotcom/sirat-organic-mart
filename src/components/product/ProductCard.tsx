@@ -14,6 +14,15 @@ interface ProductCardProps {
 const ProductCard = ({ product }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useWishlist()
   const favorite = isFavorite(product.id)
+  const isAffiliateProduct = product.type === 'affiliate' || Boolean(product.affiliateUrl)
+  const affiliatePrice =
+    typeof product.price === 'number' && Number.isFinite(product.price)
+      ? product.price
+      : undefined
+  const affiliateOriginalPrice =
+    typeof product.originalPrice === 'number' && Number.isFinite(product.originalPrice)
+      ? product.originalPrice
+      : undefined
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -21,17 +30,36 @@ const ProductCard = ({ product }: ProductCardProps) => {
     toggleFavorite(product.id)
   }
 
-  const hasDiscount =
-    product.type !== 'affiliate' &&
-    product.price !== undefined &&
-    !!product.discountPrice &&
-    product.discountPrice < product.price
-  const displayPrice = hasDiscount ? product.discountPrice : product.price
-  const discountPercent = hasDiscount && product.price !== undefined && product.discountPrice !== undefined
-    ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
-    : 0
+  const hasAffiliateDiscount =
+    isAffiliateProduct &&
+    affiliatePrice !== undefined &&
+    affiliateOriginalPrice !== undefined &&
+    affiliateOriginalPrice > affiliatePrice
+  const hasDiscount = isAffiliateProduct
+    ? hasAffiliateDiscount
+    : product.price !== undefined &&
+      !!product.discountPrice &&
+      product.discountPrice < product.price
+  const displayPrice = isAffiliateProduct
+    ? affiliatePrice
+    : hasDiscount
+      ? product.discountPrice
+      : product.price
+  const affiliateDiscountPercent =
+    hasAffiliateDiscount && affiliatePrice !== undefined && affiliateOriginalPrice !== undefined
+      ? Math.round(((affiliateOriginalPrice - affiliatePrice) / affiliateOriginalPrice) * 100)
+      : 0
+  const regularDiscountPercent =
+    hasDiscount && !isAffiliateProduct && product.price !== undefined && product.discountPrice !== undefined
+      ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+      : 0
+  const discountPercent = isAffiliateProduct ? affiliateDiscountPercent : regularDiscountPercent
   const inStock = product.type === 'affiliate' || (product.stock ?? 0) > 0
-  const hasRating = !!product.rating && product.rating > 0
+  const displayRating =
+    typeof product.rating === 'number' && Number.isFinite(product.rating)
+      ? product.rating
+      : 0
+  const hasRating = displayRating > 0
 
   const card = (
     <Card hoverable padded={false} className="overflow-hidden">
@@ -71,12 +99,12 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
           {hasRating && (
             <div className="mb-2 flex items-center gap-1">
-              <div className="flex" aria-label={`${product.rating!.toFixed(1)} এর মধ্যে ৫`}>
+              <div className="flex" aria-label={`${displayRating.toFixed(1)} এর মধ্যে ৫`}>
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
                     key={i}
                     className={`h-3.5 w-3.5 ${
-                      i < Math.round(product.rating!)
+                      i < Math.round(displayRating)
                         ? 'fill-amber-400 text-amber-400'
                         : 'fill-gray-200 text-gray-200'
                     }`}
@@ -84,7 +112,10 @@ const ProductCard = ({ product }: ProductCardProps) => {
                   />
                 ))}
               </div>
-              {!!product.reviewCount && (
+              {product.reviewCount !== undefined &&
+                (product.type === 'affiliate'
+                  ? Number.isFinite(product.reviewCount)
+                  : !!product.reviewCount) && (
                 <span className="text-sm text-[color:var(--color-text-secondary)]">
                   ({product.reviewCount})
                 </span>
@@ -95,13 +126,19 @@ const ProductCard = ({ product }: ProductCardProps) => {
           {displayPrice !== undefined && (
             <div className="flex items-center gap-2">
               <span className="text-lg font-semibold text-[color:var(--color-deep-green)]">
-                {product.priceCurrency ? `${product.priceCurrency} ` : '৳'}{displayPrice}
+                {isAffiliateProduct
+                  ? `৳${displayPrice}`
+                  : `${product.priceCurrency ? `${product.priceCurrency} ` : '৳'}${displayPrice}`}
               </span>
-              {hasDiscount && (
+              {isAffiliateProduct && hasAffiliateDiscount ? (
+                <span className="text-sm text-[color:var(--color-text-secondary)] line-through">
+                  ৳{affiliateOriginalPrice}
+                </span>
+              ) : hasDiscount ? (
                 <span className="text-sm text-[color:var(--color-text-secondary)] line-through">
                   ৳{product.price}
                 </span>
-              )}
+              ) : null}
             </div>
           )}
         </div>
@@ -113,7 +150,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
       <a
         href={product.affiliateUrl}
         target="_blank"
-        rel="sponsored nofollow noopener noreferrer"
+        rel="noopener noreferrer sponsored"
         onClick={() => track('AffiliateClick', {
           content_ids: [product.id],
           content_name: product.name,
@@ -123,6 +160,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
       </a>
     )
   }
+
+  if (product.type === 'affiliate') return card
 
   return <Link to={`/product/${product.slug}`}>{card}</Link>
 }

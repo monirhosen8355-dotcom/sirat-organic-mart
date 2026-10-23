@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { signOut } from 'firebase/auth'
 import {
@@ -16,9 +16,11 @@ import {
   X,
   Settings,
   MessageCircle,
+  PhoneCall,
 } from 'lucide-react'
 import { auth } from '../lib/firebase/config'
 import BrandName from '../components/common/BrandName'
+import { getNewIncompleteOrderCount } from '../services/orders/incompleteOrderService'
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -26,6 +28,7 @@ const navItems = [
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { to: '/admin/incomplete-orders', label: 'অসম্পূর্ণ অর্ডার', icon: PhoneCall, count: true },
   { to: '/admin/customer-support', label: 'Customer Support', icon: MessageCircle },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
@@ -36,7 +39,19 @@ const navItems = [
 
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [newLeadCount, setNewLeadCount] = useState(0)
   const location = useLocation()
+  const refreshLeadCount = useCallback(() => {
+    getNewIncompleteOrderCount()
+      .then(setNewLeadCount)
+      .catch((error) => console.error('নতুন অসম্পূর্ণ অর্ডারের সংখ্যা লোড করতে সমস্যা হয়েছে:', error))
+  }, [])
+
+  useEffect(() => {
+    refreshLeadCount()
+    window.addEventListener('incomplete-orders-updated', refreshLeadCount)
+    return () => window.removeEventListener('incomplete-orders-updated', refreshLeadCount)
+  }, [refreshLeadCount])
 
   // route change হলে mobile drawer অটো close হয়ে যাবে, যাতে user আটকে না থাকে
   useEffect(() => {
@@ -68,7 +83,7 @@ const AdminLayout = () => {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        {navItems.map(({ to, label, icon: Icon, end }) => (
+        {navItems.map(({ to, label, icon: Icon, end, count }) => (
           <NavLink
             key={to}
             to={to}
@@ -85,6 +100,11 @@ const AdminLayout = () => {
           >
             <Icon className="h-4 w-4" />
             {label}
+            {count && newLeadCount > 0 && (
+              <span className="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                {newLeadCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

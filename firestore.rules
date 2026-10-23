@@ -88,6 +88,11 @@ service cloud.firestore {
       }
     }
 
+    // ---------- incomplete order leads (capture via trusted server only) ----------
+    match /incomplete_orders/{leadId} {
+      allow read, write: if isAdmin();
+    }
+
     // ---------- reviews (public read, signed-in create, admin moderate) ----------
     match /products/{productId}/reviews/{reviewId} {
       allow read: if true;

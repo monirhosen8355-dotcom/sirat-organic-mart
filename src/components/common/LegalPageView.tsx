@@ -80,6 +80,11 @@ const LegalPageView = ({ slug, fallbackTitle }: LegalPageViewProps) => {
           এই পেজের কন্টেন্ট এখনো যোগ করা হয়নি।
         </p>
       )}
+      {slug === 'privacy-policy' && (
+        <p className="mt-4 text-sm leading-relaxed text-[color:var(--color-text-primary)]">
+          অর্ডার সম্পূর্ণ না হলে সহায়তার জন্য আপনার নাম, মোবাইল নম্বর ও নির্বাচিত পণ্যের তথ্য সংরক্ষণ করে আমরা আপনাকে ফোন করতে পারি। এই তথ্য ৩০ দিনের মধ্যে মুছে ফেলা হয়।
+        </p>
+      )}
     </div>
   )
 }

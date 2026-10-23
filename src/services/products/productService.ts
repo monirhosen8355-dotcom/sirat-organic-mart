@@ -11,6 +11,7 @@ import {
   orderBy,
   limit,
   startAfter,
+  type UpdateData,
   type QueryDocumentSnapshot,
   type DocumentData,
 } from 'firebase/firestore'
@@ -304,6 +305,7 @@ export async function createProduct(
   const ref = await addDoc(collection(db, PRODUCTS_COLLECTION), {
     ...data,
     type: data.type ?? 'normal',
+    showOnMahfil: data.showOnMahfil ?? false,
   })
   return ref.id
 }
@@ -324,9 +326,12 @@ export async function createAffiliateProduct(
 
 export async function updateProduct(
   id: string,
-  data: Partial<Omit<Product, 'id'>>
+  data: UpdateData<Omit<Product, 'id'>>
 ): Promise<void> {
-  await updateDoc(doc(db, PRODUCTS_COLLECTION, id), data)
+  await updateDoc(doc(db, PRODUCTS_COLLECTION, id), {
+    ...data,
+    showOnMahfil: data.showOnMahfil ?? false,
+  })
 }
 
 /**

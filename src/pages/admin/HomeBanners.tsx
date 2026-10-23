@@ -7,17 +7,24 @@ import {
   createBanner,
   updateBanner,
   deleteBanner,
+  isInternalBannerPath,
 } from '../../services/banners/bannerService'
+import { getAllProductsAdmin } from '../../services/products/productService'
+import { getAllCategories } from '../../services/categories/categoryService'
 import { uploadImageToCloudinary } from '../../lib/cloudinary/upload'
-import type { HomeBanner } from '../../types'
+import type { Category, HomeBanner, Product } from '../../types'
 import Card from '../../components/common/Card'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
 import Badge from '../../components/common/Badge'
 import { ListSkeleton } from '../../components/common/Skeleton'
 
+type BannerLinkTargetType = 'none' | 'product' | 'category' | 'path'
+
 interface BannerFormState {
   imageUrl: string
+  linkTargetType: BannerLinkTargetType
+  linkTargetId: string
   linkUrl: string
   altText: string
   title: string
@@ -30,6 +37,8 @@ interface BannerFormState {
 
 const emptyForm: BannerFormState = {
   imageUrl: '',
+  linkTargetType: 'none',
+  linkTargetId: '',
   linkUrl: '',
   altText: '',
   title: '',
@@ -42,6 +51,9 @@ const emptyForm: BannerFormState = {
 
 const HomeBanners = () => {
   const [banners, setBanners] = useState<HomeBanner[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [catalogError, setCatalogError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -68,6 +80,15 @@ const HomeBanners = () => {
 
   useEffect(() => {
     loadBanners()
+    Promise.all([getAllProductsAdmin(), getAllCategories()])
+      .then(([productData, categoryData]) => {
+        setProducts(productData)
+        setCategories(categoryData)
+      })
+      .catch((err) => {
+        setCatalogError('পণ্য ও ক্যাটাগরির তালিকা লোড করতে সমস্যা হয়েছে।')
+        console.error(err)
+      })
   }, [])
 
   function openCreateForm() {
@@ -80,6 +101,10 @@ const HomeBanners = () => {
     setEditingId(banner.id)
     setForm({
       imageUrl: banner.imageUrl,
+      linkTargetType:
+        banner.linkTargetType ??
+        (banner.linkTargetId ? 'product' : banner.linkUrl ? 'path' : 'none'),
+      linkTargetId: banner.linkTargetId ?? '',
       linkUrl: banner.linkUrl ?? '',
       altText: banner.altText,
       title: banner.title ?? '',
@@ -126,12 +151,38 @@ const HomeBanners = () => {
       toast.error('Banner alt text is required.')
       return
     }
+    if (form.linkTargetType === 'product' && !form.linkTargetId) {
+      toast.error('একটি পণ্য বেছে নিন।')
+      return
+    }
+    if (form.linkTargetType === 'category' && !form.linkTargetId) {
+      toast.error('একটি ক্যাটাগরি বেছে নিন।')
+      return
+    }
+    if (
+      form.linkTargetType === 'path' &&
+      form.linkUrl.trim() &&
+      !isInternalBannerPath(form.linkUrl)
+    ) {
+      toast.error('শুধু সাইটের ভেতরের পাথ ব্যবহার করা যাবে, যেমন /shop।')
+      return
+    }
+    if (form.linkTargetType === 'path' && !form.linkUrl.trim()) {
+      toast.error('একটি অভ্যন্তরীণ পাথ লিখুন।')
+      return
+    }
 
     setIsSaving(true)
     try {
       const payload = {
         imageUrl: form.imageUrl,
-        linkUrl: form.linkUrl.trim() || undefined,
+        linkTargetType:
+          form.linkTargetType === 'none' ? undefined : form.linkTargetType,
+        linkTargetId:
+          form.linkTargetType === 'product' || form.linkTargetType === 'category'
+            ? form.linkTargetId
+            : undefined,
+        linkUrl: form.linkTargetType === 'path' ? form.linkUrl.trim() : undefined,
         altText: form.altText.trim(),
         title: form.title.trim() || undefined,
         subtitle: form.subtitle.trim() || undefined,
@@ -242,13 +293,106 @@ const HomeBanners = () => {
               disabled={isSaving}
             />
 
-            <Input
-              label="লিংক (ঐচ্ছিক)"
-              value={form.linkUrl}
-              onChange={(e) => setForm((prev) => ({ ...prev, linkUrl: e.target.value }))}
-              hint="যেমন: /shop অথবা /category/kono-slug — খালি রাখলে ব্যানার ক্লিক করা যাবে না"
-              disabled={isSaving}
-            />
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
+                লিংকের ধরন
+              </label>
+              <select
+                value={form.linkTargetType}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    linkTargetType: e.target.value as BannerLinkTargetType,
+                    linkTargetId: '',
+                    linkUrl: '',
+                  }))
+                }
+                disabled={isSaving}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-emerald)]"
+              >
+                <option value="none">কোনো লিংক নয়</option>
+                <option value="product">পণ্য</option>
+                <option value="category">ক্যাটাগরি</option>
+                <option value="path">কাস্টম অভ্যন্তরীণ পাথ</option>
+              </select>
+            </div>
+
+            {form.linkTargetType === 'product' && (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
+                  পণ্য বেছে নিন
+                </label>
+                <select
+                  value={form.linkTargetId}
+                  onChange={(e) => setForm((prev) => ({ ...prev, linkTargetId: e.target.value }))}
+                  disabled={isSaving || !!catalogError}
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-emerald)]"
+                >
+                  <option value="">পণ্য নির্বাচন করুন</option>
+                  {products.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name}
+                      {!product.active ? ' · নিষ্ক্রিয়' : ''}
+                      {product.type !== 'affiliate' && (product.stock ?? 0) <= 0 ? ' · স্টক শেষ' : ''}
+                    </option>
+                  ))}
+                </select>
+                {catalogError && <p className="mt-1 text-sm text-red-600">{catalogError}</p>}
+                {products.find((product) => product.id === form.linkTargetId) && (
+                  <div className="mt-3 flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <img
+                      src={products.find((product) => product.id === form.linkTargetId)?.images[0] || ''}
+                      alt=""
+                      className="h-14 w-14 rounded-md bg-white object-contain"
+                    />
+                    <div>
+                      <p className="text-sm font-medium">
+                        {products.find((product) => product.id === form.linkTargetId)?.name}
+                      </p>
+                      <p className="text-xs text-[color:var(--color-text-secondary)]">
+                        নির্বাচিত পণ্যের প্রিভিউ
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {form.linkTargetType === 'category' && (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
+                  ক্যাটাগরি বেছে নিন
+                </label>
+                <select
+                  value={form.linkTargetId}
+                  onChange={(e) => setForm((prev) => ({ ...prev, linkTargetId: e.target.value }))}
+                  disabled={isSaving || !!catalogError}
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-emerald)]"
+                >
+                  <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                      {!category.active ? ' · নিষ্ক্রিয়' : ''}
+                    </option>
+                  ))}
+                </select>
+                {catalogError && <p className="mt-1 text-sm text-red-600">{catalogError}</p>}
+              </div>
+            )}
+
+            {form.linkTargetType === 'path' && (
+              <Input
+                label="অভ্যন্তরীণ পাথ"
+                value={form.linkUrl}
+                onChange={(e) => setForm((prev) => ({ ...prev, linkUrl: e.target.value }))}
+                hint="যেমন: /shop বা /returns-refunds। বাইরের URL গ্রহণ করা হবে না।"
+                disabled={isSaving}
+                required
+              />
+            )}
 
             <Input
               label="শিরোনাম (ঐচ্ছিক)"
@@ -351,8 +495,14 @@ const HomeBanners = () => {
                   <div>
                     <p className="font-medium">{banner.altText}</p>
                     <p className="text-xs text-[color:var(--color-text-secondary)]">
-                      {banner.linkUrl ? `লিংক: ${banner.linkUrl}` : 'কোনো লিংক নেই'} · ক্রম:{' '}
-                      {banner.order}
+                      {banner.linkTargetType === 'product'
+                        ? `পণ্য: ${products.find((product) => product.id === banner.linkTargetId)?.name ?? 'পণ্য পাওয়া যায়নি'}`
+                        : banner.linkTargetType === 'category'
+                          ? `ক্যাটাগরি: ${categories.find((category) => category.id === banner.linkTargetId)?.name ?? 'ক্যাটাগরি পাওয়া যায়নি'}`
+                          : banner.linkUrl
+                            ? `লিংক: ${banner.linkUrl}`
+                            : 'কোনো লিংক নেই'}{' '}
+                      · ক্রম: {banner.order}
                     </p>
                   </div>
                 </div>

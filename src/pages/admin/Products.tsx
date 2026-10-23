@@ -7,6 +7,7 @@ import {
   getAllProductsAdmin,
   archiveProduct,
   deleteProduct,
+  updateProduct,
 } from '../../services/products/productService'
 import { getAllCategories } from '../../services/categories/categoryService'
 import type { Product, Category } from '../../types'
@@ -27,6 +28,7 @@ const Products = () => {
 
   const [archivingId, setArchivingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [updatingMahfilIds, setUpdatingMahfilIds] = useState<Set<string>>(() => new Set())
 
   async function loadData() {
     setIsLoading(true)
@@ -103,6 +105,37 @@ const Products = () => {
       console.error(err)
     } finally {
       setDeletingId(null)
+    }
+  }
+
+  async function handleToggleMahfil(product: Product) {
+    if (updatingMahfilIds.has(product.id)) return
+
+    const previousValue = product.showOnMahfil ?? false
+    const nextValue = !previousValue
+    setProducts((current) =>
+      current.map((item) =>
+        item.id === product.id ? { ...item, showOnMahfil: nextValue } : item
+      )
+    )
+    setUpdatingMahfilIds((current) => new Set(current).add(product.id))
+
+    try {
+      await updateProduct(product.id, { showOnMahfil: nextValue })
+    } catch (err) {
+      setProducts((current) =>
+        current.map((item) =>
+          item.id === product.id ? { ...item, showOnMahfil: previousValue } : item
+        )
+      )
+      toast.error('Could not update MahfilMap status.')
+      console.error(err)
+    } finally {
+      setUpdatingMahfilIds((current) => {
+        const updated = new Set(current)
+        updated.delete(product.id)
+        return updated
+      })
     }
   }
 
@@ -236,6 +269,19 @@ const Products = () => {
                       </Badge>
                       {product.featured && <Badge variant="info">Featured</Badge>}
                       {product.type === 'affiliate' && <Badge variant="info">Affiliate</Badge>}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMahfil(product)}
+                        disabled={updatingMahfilIds.has(product.id)}
+                        aria-pressed={product.showOnMahfil ?? false}
+                        className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                          product.showOnMahfil
+                            ? 'border-green-600 bg-green-600 text-white'
+                            : 'border-gray-300 bg-white text-gray-600'
+                        }`}
+                      >
+                        MahfilMap
+                      </button>
                     </div>
                   </td>
                   <td className="px-4 py-3">

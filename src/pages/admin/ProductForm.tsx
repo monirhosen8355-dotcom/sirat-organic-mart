@@ -41,6 +41,7 @@ interface ProductFormState {
   tags: string
   featured: boolean
   active: boolean
+  showOnMahfil: boolean
   seoTitle: string
   seoDescription: string
 }
@@ -61,6 +62,7 @@ const emptyForm: ProductFormState = {
   tags: '',
   featured: false,
   active: true,
+  showOnMahfil: false,
   seoTitle: '',
   seoDescription: '',
 }
@@ -105,6 +107,7 @@ const ProductForm = () => {
             tags: product.tags?.join(', ') ?? '',
             featured: product.featured,
             active: product.active,
+            showOnMahfil: product.showOnMahfil ?? false,
             seoTitle: product.seoTitle ?? '',
             seoDescription: product.seoDescription ?? '',
           })
@@ -212,6 +215,7 @@ const ProductForm = () => {
         tags: form.tags.split(',').map((value) => value.trim()).filter(Boolean),
         featured: form.featured,
         active: form.active,
+        showOnMahfil: form.showOnMahfil,
         seoTitle: form.seoTitle.trim() || undefined,
         seoDescription: form.seoDescription.trim() || undefined,
         updatedAt: now,
@@ -467,6 +471,17 @@ const ProductForm = () => {
               className="h-4 w-4 rounded border-gray-300"
             />
             Active (shown on storefront)
+          </label>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.showOnMahfil}
+              onChange={(e) => setForm((prev) => ({ ...prev, showOnMahfil: e.target.checked }))}
+              disabled={isSaving}
+              className="h-4 w-4 rounded border-gray-300"
+            />
+            MahfilMap-এ দেখাও
           </label>
         </Card>
 

@@ -20,7 +20,7 @@ const QuantitySelector = ({ quantity, onChange, max = 99, min = 1 }: QuantitySel
         <Minus className="h-4 w-4" />
       </button>
       <span className="w-10 text-center text-sm font-medium" aria-live="polite">
-        {quantity}
+        {new Intl.NumberFormat('bn-BD').format(quantity)}
       </span>
       <button
         type="button"
