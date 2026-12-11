@@ -5,13 +5,35 @@ import MobileHeader from './MobileHeader'
 import MobileBottomNav from './MobileBottomNav'
 import Footer from './Footer'
 import CustomerSupportChat from '../support/CustomerSupportChat'
+import BrandWheelButton from '../brand/BrandWheelButton'
 import { useCartStore } from '../../store/cartStore'
-import { useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 const HIDDEN_FOOTER_PATHS = new Set(['/', '/search', '/shop', '/cart'])
+const MAIN_SHOP_PUBLIC_PATHS = new Set([
+  '/',
+  '/shop',
+  '/search',
+  '/cart',
+  '/order-tracking',
+  '/about',
+  '/contact',
+  '/delivery-information',
+  '/returns-refunds',
+  '/privacy-policy',
+  '/terms',
+])
+
+function isMainShopPublicPath(pathname: string): boolean {
+  return (
+    MAIN_SHOP_PUBLIC_PATHS.has(pathname) ||
+    /^\/(category|product|order-confirmation)\/[^/]+$/.test(pathname)
+  )
+}
 
 const MainLayout = () => {
   const location = useLocation()
+  const brand = useBrand()
   const itemCount = useCartStore((state) => state.itemCount())
   const brandHomePath = useBrandPath('/')
   const isBrandPath =
@@ -34,6 +56,8 @@ const MainLayout = () => {
       </main>
 
       {!hideFooterOnMobile && <Footer />}
+
+      {!brand && isMainShopPublicPath(location.pathname) && <BrandWheelButton />}
 
       <Link
         to="/cart"
