@@ -15,8 +15,6 @@ const GLOBAL_PATHS = [
   '/register',
   '/forgot-password',
   '/account',
-  '/order-tracking',
-  '/order-confirmation',
 ]
 
 const BrandBannerLink = ({ to, className, children }: BrandBannerLinkProps) => {

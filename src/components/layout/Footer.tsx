@@ -13,8 +13,6 @@ const GLOBAL_FOOTER_PATHS = [
   '/register',
   '/forgot-password',
   '/account',
-  '/order-tracking',
-  '/order-confirmation',
 ]
 
 function FooterQuickLink({ link }: { link: { label: string; href: string } }) {
