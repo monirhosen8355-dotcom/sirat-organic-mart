@@ -85,6 +85,7 @@ async function seed() {
       stock: 100,
       sku: 'TEST-SKU-001',
       categoryId: TEST_CATEGORY_ID,
+      brandId: '',
       images: [
         // চাইলে নিজের Cloudinary-এর কোনো placeholder ইমেজ URL এখানে বসাও;
         // খালি রাখলে UI-তে broken image দেখাবে কিন্তু checkout flow-এ কোনো

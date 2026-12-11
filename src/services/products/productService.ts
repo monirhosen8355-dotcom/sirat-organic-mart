@@ -37,13 +37,17 @@ export interface ProductPage {
  * `categoryId` দিলে সেই ক্যাটাগরিতে ফিল্টার হবে।
  */
 export async function getProducts(options?: {
+  brandId?: string
   categoryId?: string
   pageSize?: number
   startAfterDoc?: QueryDocumentSnapshot<DocumentData> | null
 }): Promise<ProductPage> {
   const pageSize = options?.pageSize ?? 12
 
-  const constraints = [where('active', '==', true)]
+  const constraints = [
+    where('active', '==', true),
+    where('brandId', '==', options?.brandId ?? ''),
+  ]
   if (options?.categoryId) {
     constraints.push(where('categoryId', '==', options.categoryId))
   }
@@ -78,11 +82,12 @@ export async function getProducts(options?: {
 /**
  * হোমপেজের "Featured Products" সেকশনের জন্য।
  */
-export async function getFeaturedProducts(max = 8): Promise<Product[]> {
+export async function getFeaturedProducts(max = 8, brandId = ''): Promise<Product[]> {
   const q = query(
     collection(db, PRODUCTS_COLLECTION),
     where('active', '==', true),
     where('featured', '==', true),
+    where('brandId', '==', brandId),
     orderBy('createdAt', 'desc'),
     limit(max)
   )
@@ -90,11 +95,16 @@ export async function getFeaturedProducts(max = 8): Promise<Product[]> {
   return snapshot.docs.map((d) => toProduct(d.id, d.data()))
 }
 
-export async function getProductsByCategoryForHome(categoryId: string, limitCount = 4): Promise<Product[]> {
+export async function getProductsByCategoryForHome(
+  categoryId: string,
+  limitCount = 4,
+  brandId = ''
+): Promise<Product[]> {
   const q = query(
     collection(db, PRODUCTS_COLLECTION),
     where('active', '==', true),
     where('categoryId', '==', categoryId),
+    where('brandId', '==', brandId),
     orderBy('createdAt', 'desc'),
     limit(limitCount)
   )
@@ -108,11 +118,12 @@ export async function getProductById(id: string): Promise<Product | null> {
   return snap.exists() ? toProduct(snap.id, snap.data()) : null
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | null> {
+export async function getProductBySlug(slug: string, brandId = ''): Promise<Product | null> {
   const q = query(
     collection(db, PRODUCTS_COLLECTION),
     where('slug', '==', slug),
-    where('active', '==', true)
+    where('active', '==', true),
+    where('brandId', '==', brandId)
   )
   const snapshot = await getDocs(q)
   if (snapshot.empty) return null
@@ -126,12 +137,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 export async function getRelatedProducts(
   categoryId: string,
   excludeProductId: string,
-  max = 4
+  max = 4,
+  brandId = ''
 ): Promise<Product[]> {
   const q = query(
     collection(db, PRODUCTS_COLLECTION),
     where('active', '==', true),
     where('categoryId', '==', categoryId),
+    where('brandId', '==', brandId),
     limit(max + 1)
   )
   const snapshot = await getDocs(q)
@@ -273,9 +286,18 @@ function scoreProduct(product: Product, categoryName: string, query: string): nu
  * Search active products locally after one Firestore read. Scoring combines
  * exact matches, aliases, typo similarity, plural handling, and weighted fields.
  */
-export async function searchProducts(searchQuery: string, max = 20): Promise<Product[]> {
+export async function searchProducts(
+  searchQuery: string,
+  max = 20,
+  brandId = ''
+): Promise<Product[]> {
   const [snapshot, categories] = await Promise.all([
-    getDocs(query(collection(db, PRODUCTS_COLLECTION), where('active', '==', true), limit(500))),
+    getDocs(query(
+      collection(db, PRODUCTS_COLLECTION),
+      where('active', '==', true),
+      where('brandId', '==', brandId),
+      limit(500)
+    )),
     getAllCategories(),
   ])
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]))
