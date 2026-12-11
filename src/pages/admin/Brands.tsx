@@ -92,7 +92,7 @@ const Brands = () => {
   function openCreateForm() {
     setEditingId(null)
     setSlugError(null)
-    setForm({ ...emptyForm, order: brands.length })
+    setForm({ ...emptyForm, order: 0, active: true })
     setIsFormOpen(true)
   }
 
@@ -100,12 +100,12 @@ const Brands = () => {
     setEditingId(brand.id)
     setSlugError(null)
     setForm({
-      name: brand.name,
-      slug: brand.slug,
-      description: brand.description,
-      logoUrl: brand.logoUrl,
-      order: brand.order,
-      active: brand.active,
+      name: brand.name ?? '',
+      slug: brand.slug ?? '',
+      description: brand.description ?? '',
+      logoUrl: brand.logoUrl ?? '',
+      order: brand.order ?? 0,
+      active: brand.active ?? true,
     })
     setIsFormOpen(true)
   }
@@ -146,20 +146,21 @@ const Brands = () => {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
-    if (!form.name.trim() || !form.slug.trim()) {
-      toast.error('Both the name and slug are required.')
+    const name = (form.name ?? '').trim()
+    if (!name) {
+      toast.error('The name is required.')
       return
     }
 
     setIsSaving(true)
     try {
       const payload = {
-        name: form.name.trim(),
-        slug: form.slug.trim(),
-        description: form.description.trim(),
-        logoUrl: form.logoUrl,
-        order: form.order,
-        active: form.active,
+        name,
+        slug: (form.slug ?? '').trim(),
+        description: (form.description ?? '').trim(),
+        logoUrl: (form.logoUrl ?? '').trim(),
+        order: form.order ?? 0,
+        active: form.active ?? true,
       }
 
       if (editingId) {
@@ -255,7 +256,6 @@ const Brands = () => {
             <div>
               <Input
                 label="Slug"
-                required
                 value={form.slug}
                 onChange={(e) => {
                   setForm((prev) => ({ ...prev, slug: e.target.value }))
