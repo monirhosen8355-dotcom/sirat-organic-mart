@@ -15,7 +15,6 @@ const MAIN_SHOP_PUBLIC_PATHS = new Set([
   '/shop',
   '/search',
   '/cart',
-  '/order-tracking',
   '/about',
   '/contact',
   '/delivery-information',
@@ -57,7 +56,7 @@ const MainLayout = () => {
 
       {!hideFooterOnMobile && <Footer />}
 
-      {!brand && isMainShopPublicPath(location.pathname) && <BrandWheelButton />}
+      {isMainShopPublicPath(pathWithinBrand) && <BrandWheelButton />}
 
       <Link
         to="/cart"

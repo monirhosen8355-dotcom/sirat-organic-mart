@@ -3,6 +3,7 @@ import { Store } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getActiveBrands } from '../../services/brands/brandService'
 import type { Brand } from '../../types'
+import { useBrand } from '../../lib/brand/BrandContext'
 import BrandWheel from './BrandWheel'
 
 const BRANDS_CACHE_DURATION_MS = 5 * 60 * 1000
@@ -31,6 +32,7 @@ function loadActiveBrands(): Promise<Brand[]> {
 }
 
 const BrandWheelButton = () => {
+  const currentBrand = useBrand()
   const [brands, setBrands] = useState<Brand[]>([])
   const [isOpen, setIsOpen] = useState(false)
 
@@ -64,11 +66,17 @@ const BrandWheelButton = () => {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         title="Brands"
-        className="fixed bottom-[13.75rem] right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[color:var(--color-emerald)] text-white shadow-lg transition hover:scale-[1.02] hover:shadow-xl md:bottom-24 md:right-6 md:h-16 md:w-16"
+        className="brand-wheel-trigger fixed z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[color:var(--color-emerald)] text-white shadow-lg transition hover:scale-[1.02] hover:shadow-xl md:h-16 md:w-16"
       >
         <Store className="h-6 w-6 md:h-7 md:w-7" aria-hidden="true" />
       </button>
-      {isOpen && <BrandWheel brands={brands} onClose={closeWheel} />}
+      {isOpen && (
+        <BrandWheel
+          brands={brands}
+          currentBrand={currentBrand}
+          onClose={closeWheel}
+        />
+      )}
     </>
   )
 }
