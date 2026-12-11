@@ -88,6 +88,8 @@ export interface Product {
 // ---------- Cart ----------
 export interface CartItem {
   productId: string
+  brandId?: string
+  brandName?: string
   productType?: Product['type']
   name: string
   image: string

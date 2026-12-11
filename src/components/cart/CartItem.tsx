@@ -24,6 +24,11 @@ const CartItem = ({ item }: CartItemProps) => {
       <div className="flex flex-1 flex-col justify-between">
         <div>
           <h3 className="line-clamp-2 text-sm font-medium">{item.name}</h3>
+          {item.brandName && (
+            <p className="text-[10px] italic tracking-wide text-[color:var(--color-text-secondary)] opacity-50">
+              {item.brandName}
+            </p>
+          )}
           {item.variantLabel && (
             <p className="text-xs text-[color:var(--color-text-secondary)]">
               {item.variantLabel}

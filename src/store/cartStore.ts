@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { CartItem } from '../types'
+import { getActiveBrands } from '../services/brands/brandService'
 
 interface CartState {
   items: CartItem[]
@@ -20,17 +21,44 @@ export const useCartStore = create<CartState>()(
       addItem: (item) => {
         if (item.productType === 'affiliate') return
 
+        const cartItem: CartItem = {
+          ...item,
+          brandId: item.brandId ?? '',
+          brandName: item.brandName ?? '',
+        }
         const existing = get().items.find(
-          (i) => i.productId === item.productId && i.variantId === item.variantId
+          (i) => i.productId === cartItem.productId && i.variantId === cartItem.variantId
         )
         if (existing) {
           set({
             items: get().items.map((i) =>
-              i === existing ? { ...i, quantity: i.quantity + item.quantity } : i
+              i === existing ? { ...i, quantity: i.quantity + cartItem.quantity } : i
             ),
           })
         } else {
-          set({ items: [...get().items, item] })
+          set({ items: [...get().items, cartItem] })
+        }
+
+        if (cartItem.brandId && !cartItem.brandName) {
+          getActiveBrands()
+            .then((brands) => {
+              const brandName = brands.find((brand) => brand.id === cartItem.brandId)?.name
+              if (!brandName) return
+
+              set({
+                items: get().items.map((storedItem) =>
+                  storedItem.productId === cartItem.productId &&
+                  storedItem.variantId === cartItem.variantId &&
+                  storedItem.brandId === cartItem.brandId &&
+                  !storedItem.brandName
+                    ? { ...storedItem, brandName }
+                    : storedItem
+                ),
+              })
+            })
+            .catch((error) => {
+              console.error('Failed to resolve cart item brand name:', error)
+            })
         }
       },
 

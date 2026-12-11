@@ -49,6 +49,11 @@ export async function createOrder(
 
   const orderData = {
     ...data,
+    items: data.items.map((item) => ({
+      ...item,
+      brandId: item.brandId ?? '',
+      brandName: item.brandName ?? '',
+    })),
     status: 'pending' as OrderStatus,
     createdAt: Date.now(),
   }

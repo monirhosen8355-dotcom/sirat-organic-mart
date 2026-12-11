@@ -217,6 +217,8 @@ const ProductDetail = () => {
 
   const buildCartItem = () => ({
     productId: product.id,
+    brandId: product.brandId ?? '',
+    brandName: brand?.name ?? '',
     productType: product.type ?? 'normal',
     name: product.name,
     image: product.images[0] ?? '',

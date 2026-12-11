@@ -78,6 +78,11 @@ const OrderSummary = ({
               <p className="truncate font-medium text-[color:var(--color-text-primary)]">
                 {item.name}
               </p>
+              {item.brandName && (
+                <p className="text-[10px] italic tracking-wide text-[color:var(--color-text-secondary)] opacity-50">
+                  {item.brandName}
+                </p>
+              )}
               {item.variantLabel && (
                 <p className="text-xs text-[color:var(--color-text-secondary)]">
                   {item.variantLabel}

@@ -193,7 +193,14 @@ const OrderDetail = () => {
                     className="h-14 w-14 rounded-lg object-cover"
                   />
                   <div className="flex flex-1 flex-col justify-center">
-                    <p className="text-sm font-medium">{item.name}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium">{item.name}</p>
+                      {item.brandName && (
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-[color:var(--color-text-secondary)]">
+                          {item.brandName}
+                        </span>
+                      )}
+                    </div>
                     {item.variantLabel && (
                       <p className="text-xs text-[color:var(--color-text-secondary)]">
                         {item.variantLabel}

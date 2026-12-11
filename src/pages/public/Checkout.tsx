@@ -79,6 +79,8 @@ const Checkout = () => {
         deliveryNote: data.deliveryNote || undefined,
         items: items.map((item) => ({
           productId: item.productId,
+          brandId: item.brandId ?? '',
+          brandName: item.brandName ?? '',
           name: item.name,
           image: item.image,
           price: item.price,

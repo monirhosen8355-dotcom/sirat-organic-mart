@@ -14,6 +14,10 @@ import { db } from '../../lib/firebase/config'
 import type { Brand } from '../../types'
 
 const BRANDS_COLLECTION = 'brands'
+const ACTIVE_BRANDS_CACHE_DURATION_MS = 5 * 60 * 1000
+let activeBrandsCache: Brand[] | null = null
+let activeBrandsCachedAt = 0
+let activeBrandsRequest: Promise<Brand[]> | null = null
 const RESERVED_SLUGS = new Set([
   'admin',
   'shop',
@@ -49,13 +53,33 @@ async function assertUniqueBrandSlug(slug: string, currentBrandId?: string): Pro
  * Active brands ordered for storefront use.
  */
 export async function getActiveBrands(): Promise<Brand[]> {
-  const q = query(
-    collection(db, BRANDS_COLLECTION),
-    where('active', '==', true),
-    orderBy('order', 'asc')
-  )
-  const snapshot = await getDocs(q)
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Brand)
+  if (
+    activeBrandsCache &&
+    Date.now() - activeBrandsCachedAt < ACTIVE_BRANDS_CACHE_DURATION_MS
+  ) {
+    return activeBrandsCache
+  }
+  if (activeBrandsRequest) return activeBrandsRequest
+
+  const request = (async () => {
+    const q = query(
+      collection(db, BRANDS_COLLECTION),
+      where('active', '==', true),
+      orderBy('order', 'asc')
+    )
+    const snapshot = await getDocs(q)
+    const brands = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Brand)
+    activeBrandsCache = brands
+    activeBrandsCachedAt = Date.now()
+    return brands
+  })()
+
+  activeBrandsRequest = request
+  try {
+    return await request
+  } finally {
+    if (activeBrandsRequest === request) activeBrandsRequest = null
+  }
 }
 
 /**
