@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { Plus, Pencil, Trash2, Archive, Search } from 'lucide-react'
 import {
   getAllProductsAdmin,
+  backfillProductBrandIds,
   archiveProduct,
   deleteProduct,
   updateProduct,
@@ -29,6 +30,12 @@ const Products = () => {
   const [archivingId, setArchivingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [updatingMahfilIds, setUpdatingMahfilIds] = useState<Set<string>>(() => new Set())
+  const [isBackfillingBrandIds, setIsBackfillingBrandIds] = useState(false)
+  const [brandIdBackfillResult, setBrandIdBackfillResult] = useState<{
+    total: number
+    updated: number
+    skipped: number
+  } | null>(null)
 
   async function loadData() {
     setIsLoading(true)
@@ -51,6 +58,26 @@ const Products = () => {
   useEffect(() => {
     loadData()
   }, [])
+
+  async function handleBackfillBrandIds() {
+    if (!window.confirm('Run the one-time update for products missing a brand ID?')) return
+
+    setIsBackfillingBrandIds(true)
+    try {
+      const result = await backfillProductBrandIds()
+      setBrandIdBackfillResult(result)
+      setProducts((current) =>
+        current.map((product) =>
+          product.brandId === undefined ? { ...product, brandId: '' } : product
+        )
+      )
+    } catch (err) {
+      toast.error('There was a problem updating old products.')
+      console.error(err)
+    } finally {
+      setIsBackfillingBrandIds(false)
+    }
+  }
 
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>()
@@ -144,6 +171,28 @@ const Products = () => {
       <Helmet>
         <title>Product management — Admin — Shoplexᴮᴰ</title>
       </Helmet>
+
+      {products.some((product) => product.brandId === undefined) && (
+        <Card className="mb-6 flex items-center justify-between gap-4">
+          <p className="text-sm text-[color:var(--color-text-secondary)]">
+            Some old products need a one-time update for the Brands system
+          </p>
+          <Button
+            size="sm"
+            isLoading={isBackfillingBrandIds}
+            onClick={handleBackfillBrandIds}
+          >
+            Run one-time update
+          </Button>
+        </Card>
+      )}
+
+      {brandIdBackfillResult && (
+        <p className="mb-4 text-sm text-green-700" role="status">
+          One-time update complete: {brandIdBackfillResult.updated} updated,{' '}
+          {brandIdBackfillResult.skipped} skipped ({brandIdBackfillResult.total} total).
+        </p>
+      )}
 
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-semibold text-[color:var(--color-deep-green)]">

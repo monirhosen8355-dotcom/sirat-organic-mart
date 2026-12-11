@@ -11,6 +11,7 @@ import {
   orderBy,
   limit,
   startAfter,
+  writeBatch,
   type UpdateData,
   type QueryDocumentSnapshot,
   type DocumentData,
@@ -299,11 +300,37 @@ export async function getAllProductsAdmin(): Promise<Product[]> {
   return snapshot.docs.map((d) => toProduct(d.id, d.data()))
 }
 
+export async function backfillProductBrandIds(): Promise<{
+  total: number
+  updated: number
+  skipped: number
+}> {
+  const snapshot = await getDocs(collection(db, PRODUCTS_COLLECTION))
+  const productsToUpdate = snapshot.docs.filter(
+    (product) => product.data().brandId === undefined
+  )
+
+  for (let offset = 0; offset < productsToUpdate.length; offset += 400) {
+    const batch = writeBatch(db)
+    productsToUpdate
+      .slice(offset, offset + 400)
+      .forEach((product) => batch.update(product.ref, { brandId: '' }))
+    await batch.commit()
+  }
+
+  return {
+    total: snapshot.size,
+    updated: productsToUpdate.length,
+    skipped: snapshot.size - productsToUpdate.length,
+  }
+}
+
 export async function createProduct(
   data: Omit<Product, 'id' | 'type'> & { type?: Product['type'] }
 ): Promise<string> {
   const ref = await addDoc(collection(db, PRODUCTS_COLLECTION), {
     ...data,
+    brandId: data.brandId ?? '',
     type: data.type ?? 'normal',
     showOnMahfil: data.showOnMahfil ?? false,
   })
