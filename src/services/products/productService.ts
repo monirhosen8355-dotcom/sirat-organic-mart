@@ -388,6 +388,11 @@ export async function createProduct(
 ): Promise<string> {
   const ref = await addDoc(collection(db, PRODUCTS_COLLECTION), {
     ...data,
+    name: data.name.trim(),
+    slug: data.slug.trim(),
+    ...(typeof data.affiliateUrl === 'string'
+      ? { affiliateUrl: data.affiliateUrl.trim() }
+      : {}),
     brandId: data.brandId ?? '',
     type: data.type ?? 'normal',
     showOnMahfil: data.showOnMahfil ?? false,
@@ -415,6 +420,11 @@ export async function updateProduct(
 ): Promise<void> {
   await updateDoc(doc(db, PRODUCTS_COLLECTION, id), {
     ...data,
+    ...(typeof data.name === 'string' ? { name: data.name.trim() } : {}),
+    ...(typeof data.slug === 'string' ? { slug: data.slug.trim() } : {}),
+    ...(typeof data.affiliateUrl === 'string'
+      ? { affiliateUrl: data.affiliateUrl.trim() }
+      : {}),
     showOnMahfil: data.showOnMahfil ?? false,
   })
 }

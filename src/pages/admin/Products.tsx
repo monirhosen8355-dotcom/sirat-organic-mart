@@ -11,7 +11,8 @@ import {
   updateProduct,
 } from '../../services/products/productService'
 import { getAllCategories } from '../../services/categories/categoryService'
-import type { Product, Category } from '../../types'
+import { getAllBrandsAdmin } from '../../services/brands/brandService'
+import type { Product, Category, Brand } from '../../types'
 import Card from '../../components/common/Card'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -21,11 +22,13 @@ import { TableSkeleton } from '../../components/common/Skeleton'
 const Products = () => {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [brandFilter, setBrandFilter] = useState<string>('all')
 
   const [archivingId, setArchivingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -39,12 +42,14 @@ const Products = () => {
     setIsLoading(true)
     setError(null)
     try {
-      const [productData, categoryData] = await Promise.all([
+      const [productData, categoryData, brandData] = await Promise.all([
         getAllProductsAdmin(),
         getAllCategories(),
+        getAllBrandsAdmin(),
       ])
       setProducts(productData)
       setCategories(categoryData)
+      setBrands(brandData)
     } catch (err) {
       setError('There was a problem loading products.')
       console.error(err)
@@ -86,17 +91,24 @@ const Products = () => {
     return map
   }, [categories])
 
+  const brandNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    brands.forEach((brand) => map.set(brand.id, brand.name))
+    return map
+  }, [brands])
+
   const filteredProducts = useMemo(() => {
     const lowerQuery = searchQuery.trim().toLowerCase()
     return products.filter((p) => {
       const matchesCategory = categoryFilter === 'all' || p.categoryId === categoryFilter
+      const matchesBrand = brandFilter === 'all' || p.brandId === brandFilter
       const matchesSearch =
         !lowerQuery ||
         p.name.toLowerCase().includes(lowerQuery) ||
         p.sku.toLowerCase().includes(lowerQuery)
-      return matchesCategory && matchesSearch
+      return matchesCategory && matchesBrand && matchesSearch
     })
-  }, [products, searchQuery, categoryFilter])
+  }, [products, searchQuery, categoryFilter, brandFilter])
 
   async function handleArchive(product: Product) {
     if (!window.confirm(`Archive "${product.name}"? It will be hidden from the storefront.`))
@@ -237,6 +249,20 @@ const Products = () => {
             </option>
           ))}
         </select>
+
+        <select
+          value={brandFilter}
+          onChange={(e) => setBrandFilter(e.target.value)}
+          className="h-11 rounded-lg border border-gray-300 bg-white px-3.5 text-base focus:border-[color:var(--color-emerald)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-emerald)]"
+        >
+          <option value="all">All brands</option>
+          <option value="">Main shop</option>
+          {brands.map((brand) => (
+            <option key={brand.id} value={brand.id}>
+              {brand.name}{brand.active ? '' : ' (inactive)'}
+            </option>
+          ))}
+        </select>
       </div>
 
       {isLoading ? (
@@ -320,6 +346,11 @@ const Products = () => {
                       </Badge>
                       {product.featured && <Badge variant="info">Featured</Badge>}
                       {product.type === 'affiliate' && <Badge variant="info">Affiliate</Badge>}
+                      {product.brandId && (
+                        <Badge variant="info">
+                          {brandNameById.get(product.brandId) ?? product.brandId}
+                        </Badge>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleToggleMahfil(product)}

@@ -9,9 +9,10 @@ import {
   updateProduct,
 } from '../../services/products/productService'
 import { getAllCategories } from '../../services/categories/categoryService'
+import { getAllBrandsAdmin } from '../../services/brands/brandService'
 import { uploadMultipleImages } from '../../lib/cloudinary/upload'
 import ReviewModeration from '../../components/admin/ReviewModeration'
-import type { Category } from '../../types'
+import type { Brand, Category } from '../../types'
 import Card from '../../components/common/Card'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -35,6 +36,7 @@ interface ProductFormState {
   stock: string
   sku: string
   categoryId: string
+  brandId: string
   images: string[]
   brand: string
   keywords: string
@@ -56,6 +58,7 @@ const emptyForm: ProductFormState = {
   stock: '',
   sku: '',
   categoryId: '',
+  brandId: '',
   images: [],
   brand: '',
   keywords: '',
@@ -73,6 +76,7 @@ const ProductForm = () => {
   const navigate = useNavigate()
 
   const [categories, setCategories] = useState<Category[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
   const [form, setForm] = useState<ProductFormState>(emptyForm)
   const [isLoading, setIsLoading] = useState(isEditMode)
   const [isSaving, setIsSaving] = useState(false)
@@ -82,8 +86,12 @@ const ProductForm = () => {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const categoryData = await getAllCategories()
+        const [categoryData, brandData] = await Promise.all([
+          getAllCategories(),
+          getAllBrandsAdmin(),
+        ])
         setCategories(categoryData)
+        setBrands(brandData)
 
         if (id) {
           const product = await getProductById(id)
@@ -101,6 +109,7 @@ const ProductForm = () => {
             stock: String(product.stock),
             sku: product.sku,
             categoryId: product.categoryId,
+            brandId: product.brandId ?? '',
             images: product.images,
             brand: product.brand ?? '',
             keywords: product.keywords?.join(', ') ?? '',
@@ -209,6 +218,7 @@ const ProductForm = () => {
         stock,
         sku: form.sku.trim(),
         categoryId: form.categoryId,
+        brandId: form.brandId,
         images: form.images,
         brand: form.brand.trim() || undefined,
         keywords: form.keywords.split(',').map((value) => value.trim()).filter(Boolean),
@@ -283,7 +293,7 @@ const ProductForm = () => {
             disabled={isSaving}
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input
               label="SKU"
               required
@@ -312,6 +322,27 @@ const ProductForm = () => {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="w-full">
+              <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
+                Brand
+              </label>
+              <select
+                value={form.brandId}
+                onChange={(e) => setForm((prev) => ({ ...prev, brandId: e.target.value }))}
+                disabled={isSaving}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 text-base focus:border-[color:var(--color-emerald)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-emerald)]"
+              >
+                <option value="">Main shop (no brand)</option>
+                {brands.map((brand) => (
+                  <option key={brand.id} value={brand.id}>
+                    {brand.name}{brand.active ? '' : ' (inactive)'}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-[color:var(--color-text-secondary)]">
+                Choose a brand to show this product only on that brand&apos;s page. Leave as Main shop to show it on the main store.
+              </p>
             </div>
           </div>
 

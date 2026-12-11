@@ -9,8 +9,9 @@ import {
   updateProduct,
 } from '../../services/products/productService'
 import { getAllCategories } from '../../services/categories/categoryService'
+import { getAllBrandsAdmin } from '../../services/brands/brandService'
 import { affiliateProductSchema, type AffiliateProductFormData } from '../../lib/validation/affiliateProductSchema'
-import type { Category } from '../../types'
+import type { Brand, Category } from '../../types'
 import Card from '../../components/common/Card'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -57,6 +58,8 @@ const AffiliateProductForm = () => {
   const isEditMode = Boolean(id)
   const navigate = useNavigate()
   const [categories, setCategories] = useState<Category[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
+  const [brandId, setBrandId] = useState('')
   const [form, setForm] = useState<AffiliateProductFormData>(emptyForm)
   const [createdAt, setCreatedAt] = useState<number | undefined>()
   const [productFlags, setProductFlags] = useState({
@@ -71,8 +74,12 @@ const AffiliateProductForm = () => {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const categoryData = await getAllCategories()
+        const [categoryData, brandData] = await Promise.all([
+          getAllCategories(),
+          getAllBrandsAdmin(),
+        ])
         setCategories(categoryData)
+        setBrands(brandData)
 
         if (id) {
           const product = await getProductById(id)
@@ -81,6 +88,7 @@ const AffiliateProductForm = () => {
             return
           }
           setCreatedAt(product.createdAt)
+          setBrandId(product.brandId ?? '')
           setProductFlags({
             featured: product.featured,
             active: product.active,
@@ -103,10 +111,13 @@ const AffiliateProductForm = () => {
             tags: product.tags?.join(', ') ?? '',
             affiliateUrl: product.affiliateUrl ?? '',
           })
-        } else if (categoryData.length > 0) {
-          const defaultCategory = categoryData.find((category) => category.active)
-          if (defaultCategory) {
-            setForm((current) => ({ ...current, categoryId: defaultCategory.id }))
+        } else {
+          setBrandId('')
+          if (categoryData.length > 0) {
+            const defaultCategory = categoryData.find((category) => category.active)
+            if (defaultCategory) {
+              setForm((current) => ({ ...current, categoryId: defaultCategory.id }))
+            }
           }
         }
       } catch (error) {
@@ -126,11 +137,15 @@ const AffiliateProductForm = () => {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const generatedSlug = slugify(form.name) || 'affiliate-product'
+    const name = form.name.trim()
+    const affiliateUrl = form.affiliateUrl.trim()
+    const generatedSlug = slugify(name) || 'affiliate-product'
     const result = affiliateProductSchema.safeParse({
       ...form,
+      name,
+      affiliateUrl,
       slug: generatedSlug,
-      sku: generateAffiliateSku(form.name),
+      sku: generateAffiliateSku(name),
       priceCurrency: 'BDT',
     })
     if (!result.success) {
@@ -154,6 +169,7 @@ const AffiliateProductForm = () => {
         reviewCount: result.data.reviewCount === '' ? undefined : Number(result.data.reviewCount),
         priceCurrency: 'BDT',
         categoryId: result.data.categoryId || categories.find((category) => category.active)?.id || '',
+        brandId,
         images: result.data.images,
         affiliateUrl: result.data.affiliateUrl,
         keywords: splitValues(result.data.keywords),
@@ -212,7 +228,7 @@ const AffiliateProductForm = () => {
             label="Product link"
             type="url"
             value={form.affiliateUrl}
-            onChange={(event) => setForm((current) => ({ ...current, affiliateUrl: event.target.value }))}
+            onChange={(event) => setForm((current) => ({ ...current, affiliateUrl: event.target.value.trim() }))}
             disabled={isSaving}
           />
           <Input
@@ -235,6 +251,25 @@ const AffiliateProductForm = () => {
                 <option key={category.id} value={category.id}>{category.name}</option>
               ))}
             </select>
+          </label>
+          <label className="block text-sm font-medium text-[color:var(--color-text-primary)]">
+            Brand
+            <select
+              value={brandId}
+              onChange={(event) => setBrandId(event.target.value)}
+              disabled={isSaving}
+              className="mt-1.5 h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 text-base focus:border-[color:var(--color-emerald)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-emerald)]"
+            >
+              <option value="">Main shop (no brand)</option>
+              {brands.map((brand) => (
+                <option key={brand.id} value={brand.id}>
+                  {brand.name}{brand.active ? '' : ' (inactive)'}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-[color:var(--color-text-secondary)]">
+              Choose a brand to show this product only on that brand&apos;s page. Leave as Main shop to show it on the main store.
+            </span>
           </label>
           <Input
             label="Price"
