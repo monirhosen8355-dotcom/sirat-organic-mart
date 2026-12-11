@@ -30,6 +30,7 @@ export interface Category {
 // ---------- Home Banner ----------
 export interface HomeBanner {
   id: string
+  brandId?: string
   imageUrl: string
   linkUrl?: string
   linkTargetType?: 'product' | 'category' | 'path'

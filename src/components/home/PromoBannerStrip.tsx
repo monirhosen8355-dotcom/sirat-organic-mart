@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import type { HomeBanner } from '../../types'
+import BrandBannerLink from './BrandBannerLink'
 
 interface PromoBannerStripProps {
   banners: HomeBanner[]
@@ -26,9 +26,9 @@ const PromoBannerStrip = ({ banners }: PromoBannerStripProps) => {
             className="group relative h-44 overflow-hidden rounded-card shadow-banner md:h-56"
           >
             {banner.linkUrl ? (
-              <Link to={banner.linkUrl} className="block h-full w-full">
+              <BrandBannerLink to={banner.linkUrl} className="block h-full w-full">
                 {image}
-              </Link>
+              </BrandBannerLink>
             ) : (
               image
             )}

@@ -37,14 +37,24 @@ async function getBannerProduct(id: string): Promise<Product | null> {
   return product
 }
 
-export async function resolveBannerLinks(banners: HomeBanner[]): Promise<HomeBanner[]> {
+function matchesBrand(banner: HomeBanner, brandId: string): boolean {
+  return brandId ? banner.brandId === brandId : !banner.brandId
+}
+
+export async function resolveBannerLinks(
+  banners: HomeBanner[],
+  brandId = ''
+): Promise<HomeBanner[]> {
   return Promise.all(
-    banners.map(async (banner) => {
+    banners.filter((banner) => matchesBrand(banner, brandId)).map(async (banner) => {
       if (banner.linkTargetType === 'product') {
         if (!banner.linkTargetId) return { ...banner, linkUrl: undefined }
         try {
           const product = await getBannerProduct(banner.linkTargetId)
-          return { ...banner, linkUrl: product ? `/product/${product.slug}` : undefined }
+          const belongsToBrand = product && (brandId
+            ? product.brandId === brandId
+            : !product.brandId)
+          return { ...banner, linkUrl: belongsToBrand ? `/product/${product.slug}` : undefined }
         } catch (error) {
           console.error(`ব্যানার "${banner.id}"-এর পণ্য লিংক সমাধান করা যায়নি:`, error)
           return { ...banner, linkUrl: undefined }
@@ -79,17 +89,22 @@ export async function resolveBannerLinks(banners: HomeBanner[]): Promise<HomeBan
 /**
  * শুধু active banner, `order` অনুযায়ী সাজানো — Home page-এ ব্যবহার হবে।
  */
-export async function getActiveBanners(): Promise<HomeBanner[]> {
+export async function getActiveBanners(brandId = ''): Promise<HomeBanner[]> {
   const q = query(
     collection(db, BANNERS_COLLECTION),
     where('active', '==', true),
     orderBy('order', 'asc')
   )
   const snapshot = await getDocs(q)
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as HomeBanner)
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...d.data() }) as HomeBanner)
+    .filter((banner) => matchesBrand(banner, brandId))
 }
 
-export async function getActiveBannersByPlacement(placement: 'hero' | 'middle' | 'triple'): Promise<HomeBanner[]> {
+export async function getActiveBannersByPlacement(
+  placement: 'hero' | 'middle' | 'triple',
+  brandId = ''
+): Promise<HomeBanner[]> {
   const q = query(
     collection(db, BANNERS_COLLECTION),
     where('active', '==', true),
@@ -97,7 +112,9 @@ export async function getActiveBannersByPlacement(placement: 'hero' | 'middle' |
     orderBy('order', 'asc')
   )
   const snapshot = await getDocs(q)
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as HomeBanner)
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...d.data() }) as HomeBanner)
+    .filter((banner) => matchesBrand(banner, brandId))
 }
 
 /**
@@ -110,7 +127,10 @@ export async function getAllBanners(): Promise<HomeBanner[]> {
 }
 
 export async function createBanner(data: Omit<HomeBanner, 'id'>): Promise<string> {
-  const ref = await addDoc(collection(db, BANNERS_COLLECTION), data)
+  const ref = await addDoc(collection(db, BANNERS_COLLECTION), {
+    ...data,
+    brandId: data.brandId ?? '',
+  })
   return ref.id
 }
 
@@ -118,7 +138,11 @@ export async function updateBanner(
   id: string,
   data: Partial<Omit<HomeBanner, 'id'>>
 ): Promise<void> {
-  await updateDoc(doc(db, BANNERS_COLLECTION, id), data)
+  const { brandId, ...rest } = data
+  await updateDoc(doc(db, BANNERS_COLLECTION, id), {
+    ...rest,
+    ...(brandId === undefined ? {} : { brandId }),
+  })
 }
 
 export async function deleteBanner(id: string): Promise<void> {

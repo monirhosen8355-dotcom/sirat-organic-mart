@@ -1,15 +1,19 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, Sparkles, MapPin } from 'lucide-react'
+import { Search, Sparkles, MapPin, LayoutGrid, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import BrandName from '../common/BrandName'
 import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrandCategories } from '../../lib/brand/useBrandCategories'
 
 const MobileHeader = () => {
   const navigate = useNavigate()
   const brand = useBrand()
   const homePath = useBrandPath('/')
   const searchPath = useBrandPath('/search')
+  const categoryBasePath = useBrandPath('/category')
+  const { categories } = useBrandCategories()
   const [searchQuery, setSearchQuery] = useState('')
+  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false)
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -66,6 +70,46 @@ const MobileHeader = () => {
           </button>
         </div>
       </form>
+
+      {brand && categories.length > 0 && (
+        <div className="relative border-t border-gray-100 px-4 py-2">
+          <nav aria-label="Brand categories" className="flex items-center gap-4 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setIsCategoryMenuOpen((open) => !open)}
+              className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[color:var(--color-deep-green)]"
+              aria-expanded={isCategoryMenuOpen}
+            >
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              All Categories
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                to={`${categoryBasePath}/${category.slug}`}
+                className="shrink-0 py-1 text-sm text-[color:var(--color-text-primary)]"
+              >
+                {category.name}
+              </Link>
+            ))}
+          </nav>
+          {isCategoryMenuOpen && (
+            <div className="absolute left-4 top-full z-50 w-64 rounded-xl border border-gray-100 bg-white py-2 shadow-lg">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  to={`${categoryBasePath}/${category.slug}`}
+                  onClick={() => setIsCategoryMenuOpen(false)}
+                  className="block px-4 py-2 text-sm text-[color:var(--color-text-primary)] hover:bg-gray-50 hover:text-[color:var(--color-emerald)]"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   )
 }

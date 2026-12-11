@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import type { HomeBanner } from '../../types'
+import BrandBannerLink from './BrandBannerLink'
 
 interface PromoBannerGridProps {
   banners: HomeBanner[]
@@ -35,9 +35,9 @@ const PromoBannerGrid = ({ banners }: PromoBannerGridProps) => {
             className={`group relative h-40 overflow-hidden rounded-card shadow-banner md:h-auto ${SLOT_CLASSES[index] ?? ''}`}
           >
             {banner.linkUrl ? (
-              <Link to={banner.linkUrl} className="block h-full w-full">
+              <BrandBannerLink to={banner.linkUrl} className="block h-full w-full">
                 {image}
-              </Link>
+              </BrandBannerLink>
             ) : (
               image
             )}

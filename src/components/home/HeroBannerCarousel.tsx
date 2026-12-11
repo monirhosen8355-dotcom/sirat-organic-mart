@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { Link } from 'react-router-dom'
 import type { HomeBanner } from '../../types'
+import BrandBannerLink from './BrandBannerLink'
 
 interface HeroBannerCarouselProps {
   banners: HomeBanner[]
@@ -105,9 +105,9 @@ const HeroBannerCarousel = ({ banners, intervalMs = 3000 }: HeroBannerCarouselPr
               }`}
             >
               {banner.linkUrl ? (
-                <Link to={banner.linkUrl} className="relative block h-full w-full">
+                <BrandBannerLink to={banner.linkUrl} className="relative block h-full w-full">
                   {slideContent}
-                </Link>
+                </BrandBannerLink>
               ) : (
                 <div className="relative h-full w-full">{slideContent}</div>
               )}

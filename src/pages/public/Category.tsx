@@ -9,11 +9,17 @@ import ProductCard from '../../components/product/ProductCard'
 import { ProductGridSkeleton } from '../../components/common/Skeleton'
 import Button from '../../components/common/Button'
 import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrandCategories } from '../../lib/brand/useBrandCategories'
 
 const Category = () => {
   const brand = useBrand()
   const brandId = brand?.id ?? ''
   const shopPath = useBrandPath('/shop')
+  const {
+    categories: brandCategories,
+    isLoading: isLoadingBrandCategories,
+    error: brandCategoriesError,
+  } = useBrandCategories()
   const { slug } = useParams<{ slug: string }>()
   const [category, setCategory] = useState<CategoryType | null>(null)
   const [products, setProducts] = useState<Product[]>([])
@@ -27,10 +33,22 @@ const Category = () => {
 
   useEffect(() => {
     if (!slug) return
+    if (brand && isLoadingBrandCategories) {
+      setIsLoading(true)
+      setNotFound(false)
+      return
+    }
+
     let cancelled = false
     setIsLoading(true)
     setError(null)
     setNotFound(false)
+
+    if (brand && brandCategoriesError) {
+      setError("There was a problem loading this brand's categories. Please try again.")
+      setIsLoading(false)
+      return
+    }
 
     async function load() {
       try {
@@ -38,6 +56,11 @@ const Category = () => {
         if (cancelled) return
 
         if (!cat) {
+          setNotFound(true)
+          setIsLoading(false)
+          return
+        }
+        if (brand && !brandCategories.some((brandCategory) => brandCategory.id === cat.id)) {
           setNotFound(true)
           setIsLoading(false)
           return
@@ -64,7 +87,14 @@ const Category = () => {
     return () => {
       cancelled = true
     }
-  }, [slug, brandId])
+  }, [
+    slug,
+    brandId,
+    brand,
+    brandCategories,
+    brandCategoriesError,
+    isLoadingBrandCategories,
+  ])
 
   const handleLoadMore = async () => {
     if (!category) return

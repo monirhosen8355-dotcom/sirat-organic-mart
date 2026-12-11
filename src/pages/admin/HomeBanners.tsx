@@ -11,8 +11,9 @@ import {
 } from '../../services/banners/bannerService'
 import { getAllProductsAdmin } from '../../services/products/productService'
 import { getAllCategories } from '../../services/categories/categoryService'
+import { getAllBrandsAdmin } from '../../services/brands/brandService'
 import { uploadImageToCloudinary } from '../../lib/cloudinary/upload'
-import type { Category, HomeBanner, Product } from '../../types'
+import type { Brand, Category, HomeBanner, Product } from '../../types'
 import Card from '../../components/common/Card'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -26,6 +27,7 @@ interface BannerFormState {
   linkTargetType: BannerLinkTargetType
   linkTargetId: string
   linkUrl: string
+  brandId: string
   altText: string
   title: string
   subtitle: string
@@ -40,6 +42,7 @@ const emptyForm: BannerFormState = {
   linkTargetType: 'none',
   linkTargetId: '',
   linkUrl: '',
+  brandId: '',
   altText: '',
   title: '',
   subtitle: '',
@@ -53,6 +56,8 @@ const HomeBanners = () => {
   const [banners, setBanners] = useState<HomeBanner[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
+  const [brandFilter, setBrandFilter] = useState('all')
   const [catalogError, setCatalogError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -89,6 +94,12 @@ const HomeBanners = () => {
         setCatalogError('পণ্য ও ক্যাটাগরির তালিকা লোড করতে সমস্যা হয়েছে।')
         console.error(err)
       })
+    getAllBrandsAdmin()
+      .then(setBrands)
+      .catch((err) => {
+        toast.error('Brand list could not be loaded.')
+        console.error(err)
+      })
   }, [])
 
   function openCreateForm() {
@@ -106,6 +117,7 @@ const HomeBanners = () => {
         (banner.linkTargetId ? 'product' : banner.linkUrl ? 'path' : 'none'),
       linkTargetId: banner.linkTargetId ?? '',
       linkUrl: banner.linkUrl ?? '',
+      brandId: banner.brandId ?? '',
       altText: banner.altText,
       title: banner.title ?? '',
       subtitle: banner.subtitle ?? '',
@@ -183,6 +195,7 @@ const HomeBanners = () => {
             ? form.linkTargetId
             : undefined,
         linkUrl: form.linkTargetType === 'path' ? form.linkUrl.trim() : undefined,
+        brandId: form.brandId ?? '',
         altText: form.altText.trim(),
         title: form.title.trim() || undefined,
         subtitle: form.subtitle.trim() || undefined,
@@ -226,6 +239,13 @@ const HomeBanners = () => {
     }
   }
 
+  const visibleBanners = banners.filter(
+    (banner) => brandFilter === 'all' || (banner.brandId ?? '') === brandFilter
+  )
+  const formProducts = products.filter(
+    (product) => (product.brandId ?? '') === form.brandId
+  )
+
   return (
     <>
       <Helmet>
@@ -236,9 +256,25 @@ const HomeBanners = () => {
         <h1 className="text-xl font-semibold text-[color:var(--color-deep-green)]">
           Homepage banners
         </h1>
-        <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreateForm}>
-          New banner
-        </Button>
+        <div className="flex items-center gap-3">
+          <select
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+            className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-[color:var(--color-text-primary)]"
+            aria-label="Filter banners by brand"
+          >
+            <option value="all">All brands</option>
+            <option value="">Main shop (no brand)</option>
+            {brands.map((brand) => (
+              <option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
+            ))}
+          </select>
+          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreateForm}>
+            New banner
+          </Button>
+        </div>
       </div>
 
       {isFormOpen && (
@@ -293,6 +329,31 @@ const HomeBanners = () => {
               disabled={isSaving}
             />
 
+            <div className="w-full">
+              <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
+                Brand
+              </label>
+              <select
+                value={form.brandId}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    brandId: e.target.value,
+                    linkTargetId: prev.linkTargetType === 'product' ? '' : prev.linkTargetId,
+                  }))
+                }
+                disabled={isSaving}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 text-base focus:border-[color:var(--color-emerald)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-emerald)]"
+              >
+                <option value="">Main shop (no brand)</option>
+                {brands.map((brand) => (
+                  <option key={brand.id} value={brand.id}>
+                    {brand.name}{brand.active ? '' : ' (inactive)'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[color:var(--color-text-primary)]">
                 লিংকের ধরন
@@ -330,7 +391,7 @@ const HomeBanners = () => {
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-emerald)]"
                 >
                   <option value="">পণ্য নির্বাচন করুন</option>
-                  {products.map((product) => (
+                  {formProducts.map((product) => (
                     <option key={product.id} value={product.id}>
                       {product.name}
                       {!product.active ? ' · নিষ্ক্রিয়' : ''}
@@ -339,16 +400,16 @@ const HomeBanners = () => {
                   ))}
                 </select>
                 {catalogError && <p className="mt-1 text-sm text-red-600">{catalogError}</p>}
-                {products.find((product) => product.id === form.linkTargetId) && (
+                {formProducts.find((product) => product.id === form.linkTargetId) && (
                   <div className="mt-3 flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
                     <img
-                      src={products.find((product) => product.id === form.linkTargetId)?.images[0] || ''}
+                      src={formProducts.find((product) => product.id === form.linkTargetId)?.images[0] || ''}
                       alt=""
                       className="h-14 w-14 rounded-md bg-white object-contain"
                     />
                     <div>
                       <p className="text-sm font-medium">
-                        {products.find((product) => product.id === form.linkTargetId)?.name}
+                        {formProducts.find((product) => product.id === form.linkTargetId)?.name}
                       </p>
                       <p className="text-xs text-[color:var(--color-text-secondary)]">
                         নির্বাচিত পণ্যের প্রিভিউ
@@ -476,14 +537,16 @@ const HomeBanners = () => {
         <ListSkeleton rows={4} />
       ) : error ? (
         <p className="py-16 text-center text-red-600">{error}</p>
-      ) : banners.length === 0 ? (
+      ) : visibleBanners.length === 0 ? (
         <p className="py-16 text-center text-[color:var(--color-text-secondary)]">
-          এখনো কোনো ব্যানার যোগ করা হয়নি। যোগ না করা পর্যন্ত হোমপেজে একটা ডিফল্ট ডেমো ব্যানার দেখাবে।
+          {banners.length === 0
+            ? 'এখনো কোনো ব্যানার যোগ করা হয়নি। যোগ না করা পর্যন্ত হোমপেজে একটা ডিফল্ট ডেমো ব্যানার দেখাবে।'
+            : 'No banners found for this brand.'}
         </p>
       ) : (
         <Card padded={false}>
           <div className="flex flex-col divide-y divide-gray-100">
-            {banners.map((banner) => (
+            {visibleBanners.map((banner) => (
               <div key={banner.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="flex items-center gap-3">
                   <img
@@ -504,6 +567,11 @@ const HomeBanners = () => {
                             : 'কোনো লিংক নেই'}{' '}
                       · ক্রম: {banner.order}
                     </p>
+                    {!!banner.brandId && (
+                      <span className="mt-1 inline-block rounded-full bg-[color:var(--color-natural-bg)] px-2 py-0.5 text-xs font-medium text-[color:var(--color-deep-green)]">
+                        {brands.find((brand) => brand.id === banner.brandId)?.name ?? 'Unknown brand'}
+                      </span>
+                    )}
                   </div>
                 </div>
 

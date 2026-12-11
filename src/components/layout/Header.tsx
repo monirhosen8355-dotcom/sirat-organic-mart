@@ -6,6 +6,7 @@ import { getActiveCategories } from '../../services/categories/categoryService'
 import type { Category } from '../../types'
 import BrandName from '../common/BrandName'
 import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrandCategories } from '../../lib/brand/useBrandCategories'
 
 const Header = () => {
   const navigate = useNavigate()
@@ -17,6 +18,7 @@ const Header = () => {
   const itemCount = useCartStore((state) => state.itemCount())
   const [searchQuery, setSearchQuery] = useState('')
   const [categories, setCategories] = useState<Category[]>([])
+  const { categories: visibleCategories } = useBrandCategories(categories)
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false)
   const categoryMenuRef = useRef<HTMLDivElement>(null)
 
@@ -150,8 +152,7 @@ const Header = () => {
       </div>
 
       {/* নিচের লাইন — All Categories ড্রপডাউন + dynamic category list */}
-      {!brand && (
-        <nav aria-label="ক্যাটাগরি" className="border-t border-gray-100">
+      <nav aria-label="ক্যাটাগরি" className="border-t border-gray-100">
           <div className="mx-auto flex max-w-7xl items-center gap-6 px-6">
             <div className="relative flex-shrink-0" ref={categoryMenuRef}>
               <button
@@ -165,9 +166,9 @@ const Header = () => {
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
-              {isCategoryMenuOpen && categories.length > 0 && (
+              {isCategoryMenuOpen && visibleCategories.length > 0 && (
                 <div className="absolute left-0 top-full z-50 w-64 rounded-xl border border-gray-100 bg-white py-2 shadow-lg">
-                  {categories.map((cat) => (
+                  {visibleCategories.map((cat) => (
                     <Link
                       key={cat.id}
                       to={`${categoryBasePath}/${cat.slug}`}
@@ -181,12 +182,12 @@ const Header = () => {
               )}
             </div>
 
-            {categories.length > 0 && (
+            {visibleCategories.length > 0 && (
               <div className="flex items-center gap-6 overflow-x-auto">
                 <NavLink to={shopPath} end className={categoryLinkClass}>
                   All Products
                 </NavLink>
-                {categories.map((cat) => (
+                {visibleCategories.map((cat) => (
                   <NavLink key={cat.id} to={`${categoryBasePath}/${cat.slug}`} className={categoryLinkClass}>
                     {cat.name}
                   </NavLink>
@@ -194,8 +195,7 @@ const Header = () => {
               </div>
             )}
           </div>
-        </nav>
-      )}
+      </nav>
     </header>
   )
 }

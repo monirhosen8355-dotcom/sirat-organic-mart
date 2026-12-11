@@ -16,6 +16,7 @@ import PromoBannerGrid from '../../components/home/PromoBannerGrid'
 import PromoBannerStrip from '../../components/home/PromoBannerStrip'
 import { HomePageSkeleton } from '../../components/common/Skeleton'
 import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrandCategories } from '../../lib/brand/useBrandCategories'
 
 interface CategorySection {
   category: Category
@@ -30,7 +31,12 @@ const Home = () => {
   const { wishlist } = useWishlist()
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([])
   const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
+  const [mainCategories, setMainCategories] = useState<Category[]>([])
+  const {
+    categories,
+    isLoading: isLoadingCategories,
+    error: categoriesError,
+  } = useBrandCategories(mainCategories)
   const [heroBanners, setHeroBanners] = useState<HomeBanner[]>([])
   const [middleBanners, setMiddleBanners] = useState<HomeBanner[]>([])
   const [tripleBanners, setTripleBanners] = useState<HomeBanner[]>([])
@@ -49,45 +55,24 @@ const Home = () => {
         const [products, allCategories, hero, middle, triple] = await Promise.all([
           getFeaturedProducts(8, brandId),
           isBrandMode ? Promise.resolve([] as Category[]) : getActiveCategories(),
-          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('hero'),
-          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('middle'),
-          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('triple'),
+          getActiveBannersByPlacement('hero', brandId),
+          getActiveBannersByPlacement('middle', brandId),
+          getActiveBannersByPlacement('triple', brandId),
         ])
 
-        let sectionData: CategorySection[] = []
-        let resolvedHero: HomeBanner[] = []
-        let resolvedMiddle: HomeBanner[] = []
-        let resolvedTriple: HomeBanner[] = []
-
-        if (!isBrandMode) {
-          const homepageCategories = [...allCategories]
-            .filter((cat) => cat.active && cat.showOnHomepage)
-            .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
-
-          sectionData = await Promise.all(
-            homepageCategories.map(async (category) => ({
-              category,
-              products: await getProductsByCategoryForHome(category.id, 4, brandId),
-            }))
-          )
-          const resolvedBanners = await Promise.all([
-            resolveBannerLinks(hero),
-            resolveBannerLinks(middle),
-            resolveBannerLinks(triple),
-          ])
-          resolvedHero = resolvedBanners[0]
-          resolvedMiddle = resolvedBanners[1]
-          resolvedTriple = resolvedBanners[2]
-        }
+        const [resolvedHero, resolvedMiddle, resolvedTriple] = await Promise.all([
+          resolveBannerLinks(hero, brandId),
+          resolveBannerLinks(middle, brandId),
+          resolveBannerLinks(triple, brandId),
+        ])
 
         if (!cancelled) {
           setFeaturedProducts(products)
           setLoadedBrandId(brandId)
-          setCategories(isBrandMode ? [] : allCategories.filter((cat) => cat.active))
+          if (!isBrandMode) setMainCategories(allCategories)
           setHeroBanners(resolvedHero)
           setMiddleBanners(resolvedMiddle)
           setTripleBanners(resolvedTriple)
-          setCategorySections(sectionData.filter((item) => item.products.length > 0))
         }
       } catch (err) {
         if (!cancelled) {
@@ -104,6 +89,51 @@ const Home = () => {
       cancelled = true
     }
   }, [brand, brandId])
+
+  useEffect(() => {
+    let cancelled = false
+
+    if (brand && isLoadingCategories) {
+      setCategorySections([])
+      return
+    }
+    if (categoriesError) {
+      setCategorySections([])
+      setError('There was a problem loading categories. Please try again.')
+      return
+    }
+
+    const homepageCategories = [...categories]
+      .filter((category) => category.active && category.showOnHomepage)
+      .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
+
+    if (homepageCategories.length === 0) {
+      setCategorySections([])
+      return
+    }
+
+    Promise.all(
+      homepageCategories.map(async (category) => ({
+        category,
+        products: await getProductsByCategoryForHome(category.id, 4, brandId),
+      }))
+    )
+      .then((sectionData) => {
+        if (!cancelled) {
+          setCategorySections(sectionData.filter((item) => item.products.length > 0))
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError('There was a problem loading the products. Please try again.')
+          console.error(err)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [brand, brandId, categories, categoriesError, isLoadingCategories])
 
   const visibleFeaturedProducts = loadedBrandId === brandId ? featuredProducts : []
   const sortedFeaturedProducts = [...visibleFeaturedProducts].sort(
@@ -126,14 +156,14 @@ const Home = () => {
       </Helmet>
 
       {/* Hero Banner — admin panel থেকে ব্যানার সেট করা থাকলেই শুধু দেখাবে, না থাকলে কিছুই render হবে না */}
-      {!brand && heroBanners.length > 0 && (
+      {heroBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
           <HeroBannerCarousel banners={heroBanners} />
         </section>
       )}
 
       {/* Categories */}
-      {!brand && categories.length > 0 && (
+      {categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-6 pb-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-[color:var(--color-deep-green)]">
@@ -172,7 +202,7 @@ const Home = () => {
         </section>
       )}
 
-      {!brand && middleBanners.length > 0 && (
+      {middleBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-8">
           <PromoBannerGrid banners={middleBanners} />
         </section>
@@ -205,13 +235,13 @@ const Home = () => {
         )}
       </section>
 
-      {!brand && tripleBanners.length > 0 && (
+      {tripleBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-8">
           <PromoBannerStrip banners={tripleBanners} />
         </section>
       )}
 
-      {!brand && categorySections.length > 0 &&
+      {categorySections.length > 0 &&
         categorySections.map(({ category, products }) => (
           <section key={category.id} className="mx-auto max-w-7xl px-4 py-8">
             <div className="mb-4 flex items-center justify-between gap-3">
