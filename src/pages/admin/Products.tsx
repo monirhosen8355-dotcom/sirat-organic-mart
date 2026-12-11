@@ -31,11 +31,9 @@ const Products = () => {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [updatingMahfilIds, setUpdatingMahfilIds] = useState<Set<string>>(() => new Set())
   const [isBackfillingBrandIds, setIsBackfillingBrandIds] = useState(false)
-  const [brandIdBackfillResult, setBrandIdBackfillResult] = useState<{
-    total: number
-    updated: number
-    skipped: number
-  } | null>(null)
+  const [brandIdBackfillResult, setBrandIdBackfillResult] = useState<
+    Awaited<ReturnType<typeof backfillProductBrandIds>> | null
+  >(null)
 
   async function loadData() {
     setIsLoading(true)
@@ -66,9 +64,12 @@ const Products = () => {
     try {
       const result = await backfillProductBrandIds()
       setBrandIdBackfillResult(result)
+      const failedIds = new Set(result.failed.map((product) => product.id))
       setProducts((current) =>
         current.map((product) =>
-          product.brandId === undefined ? { ...product, brandId: '' } : product
+          product.brandId === undefined && !failedIds.has(product.id)
+            ? { ...product, brandId: '' }
+            : product
         )
       )
     } catch (err) {
@@ -172,7 +173,8 @@ const Products = () => {
         <title>Product management — Admin — Shoplexᴮᴰ</title>
       </Helmet>
 
-      {products.some((product) => product.brandId === undefined) && (
+      {(products.some((product) => product.brandId === undefined) ||
+        (brandIdBackfillResult?.failed.length ?? 0) > 0) && (
         <Card className="mb-6 flex items-center justify-between gap-4">
           <p className="text-sm text-[color:var(--color-text-secondary)]">
             Some old products need a one-time update for the Brands system
@@ -189,8 +191,8 @@ const Products = () => {
 
       {brandIdBackfillResult && (
         <p className="mb-4 text-sm text-green-700" role="status">
-          One-time update complete: {brandIdBackfillResult.updated} updated,{' '}
-          {brandIdBackfillResult.skipped} skipped ({brandIdBackfillResult.total} total).
+          One-time update complete: updated {brandIdBackfillResult.updated}, failed{' '}
+          {brandIdBackfillResult.failed.length}.
         </p>
       )}
 

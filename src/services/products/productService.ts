@@ -304,24 +304,60 @@ export async function backfillProductBrandIds(): Promise<{
   total: number
   updated: number
   skipped: number
+  failed: Array<{
+    id: string
+    name: string
+    type: Product['type']
+    affiliateUrl: string | undefined
+    error: string
+  }>
 }> {
   const snapshot = await getDocs(collection(db, PRODUCTS_COLLECTION))
   const productsToUpdate = snapshot.docs.filter(
     (product) => product.data().brandId === undefined
   )
+  const failed: Array<{
+    id: string
+    name: string
+    type: Product['type']
+    affiliateUrl: string | undefined
+    error: string
+  }> = []
+  let updated = 0
 
   for (let offset = 0; offset < productsToUpdate.length; offset += 400) {
+    const batchProducts = productsToUpdate.slice(offset, offset + 400)
     const batch = writeBatch(db)
-    productsToUpdate
-      .slice(offset, offset + 400)
-      .forEach((product) => batch.update(product.ref, { brandId: '' }))
-    await batch.commit()
+    batchProducts.forEach((product) => batch.update(product.ref, { brandId: '' }))
+
+    try {
+      await batch.commit()
+      updated += batchProducts.length
+    } catch {
+      for (const product of batchProducts) {
+        try {
+          await updateDoc(product.ref, { brandId: '' })
+          updated += 1
+        } catch (error) {
+          const data = product.data()
+          failed.push({
+            id: product.id,
+            name: typeof data.name === 'string' ? data.name : '',
+            type: data.type === 'affiliate' ? 'affiliate' : 'normal',
+            affiliateUrl: typeof data.affiliateUrl === 'string' ? data.affiliateUrl : undefined,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      }
+    }
   }
 
+  console.table(failed)
   return {
     total: snapshot.size,
-    updated: productsToUpdate.length,
+    updated,
     skipped: snapshot.size - productsToUpdate.length,
+    failed,
   }
 }
 
