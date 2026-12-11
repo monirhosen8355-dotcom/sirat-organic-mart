@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Component, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { Store } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getActiveBrands } from '../../services/brands/brandService'
@@ -11,6 +11,25 @@ const BRANDS_CACHE_DURATION_MS = 5 * 60 * 1000
 let cachedBrands: Brand[] | null = null
 let brandsCachedAt = 0
 let brandsRequest: Promise<Brand[]> | null = null
+
+class BrandWheelErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('Brand wheel render failed:', error, errorInfo)
+  }
+
+  render() {
+    return this.state.hasError ? null : this.props.children
+  }
+}
 
 function loadActiveBrands(): Promise<Brand[]> {
   if (cachedBrands && Date.now() - brandsCachedAt < BRANDS_CACHE_DURATION_MS) {
@@ -61,7 +80,7 @@ const BrandWheelButton = () => {
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => setIsOpen((open) => !open)}
         aria-label="Brands"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
@@ -71,11 +90,13 @@ const BrandWheelButton = () => {
         <Store className="h-6 w-6 md:h-7 md:w-7" aria-hidden="true" />
       </button>
       {isOpen && (
-        <BrandWheel
-          brands={brands}
-          currentBrand={currentBrand}
-          onClose={closeWheel}
-        />
+        <BrandWheelErrorBoundary>
+          <BrandWheel
+            brands={brands}
+            currentBrand={currentBrand}
+            onClose={closeWheel}
+          />
+        </BrandWheelErrorBoundary>
       )}
     </>
   )

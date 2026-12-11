@@ -12,20 +12,6 @@ interface BrandWheelProps {
   onClose: () => void
 }
 
-type WheelItem =
-  | {
-      id: 'main-shop'
-      isMainShop: true
-      isCurrent: false
-      brand: null
-    }
-  | {
-      id: string
-      isMainShop: false
-      isCurrent: boolean
-      brand: Brand
-    }
-
 const CARD_ENTER_DURATION_MS = 550
 const ITEM_STAGGER_MS = 60
 const ITEM_POP_DURATION_MS = 240
@@ -36,19 +22,13 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
   const [isClosing, setIsClosing] = useState(false)
   const isClosingRef = useRef(false)
   const closeTimer = useRef<number | null>(null)
-  const useList = brands.length > 10
-  const wheelItems: WheelItem[] = [
-    ...(currentBrand
-      ? [{ id: 'main-shop' as const, isMainShop: true as const, isCurrent: false as const, brand: null }]
-      : []),
-    ...brands.map((brand) => ({
-      id: brand.id,
-      isMainShop: false as const,
-      isCurrent: brand.id === currentBrand?.id,
-      brand,
-    })),
-  ]
-  const rotationDelay = CARD_ENTER_DURATION_MS + wheelItems.length * ITEM_STAGGER_MS + ITEM_POP_DURATION_MS
+  const wheelBrands = Array.isArray(brands)
+    ? brands.filter((brand): brand is Brand => Boolean(brand && typeof brand === 'object'))
+    : []
+  const currentBrandId = typeof currentBrand?.id === 'string' ? currentBrand.id : undefined
+  const useList = wheelBrands.length > 10
+  const rotationDelay =
+    CARD_ENTER_DURATION_MS + wheelBrands.length * ITEM_STAGGER_MS + ITEM_POP_DURATION_MS
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -78,10 +58,13 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [beginClose])
 
-  const renderItem = (item: WheelItem, index: number, list = false) => {
-    const name = item.isMainShop ? 'Main shop' : item.brand.name
-    const destination = item.isMainShop ? '/' : `/brand/${item.brand.slug}`
-    const angle = -90 + (360 * index) / wheelItems.length
+  const renderItem = (brand: Brand, index: number, list = false) => {
+    const name = typeof brand?.name === 'string' ? brand.name : ''
+    const slug = typeof brand?.slug === 'string' ? brand.slug.trim() : ''
+    const logoUrl = typeof brand?.logoUrl === 'string' ? brand.logoUrl.trim() : ''
+    const id = typeof brand?.id === 'string' && brand.id ? brand.id : `brand-${index}`
+    const isCurrent = typeof brand?.id === 'string' && brand.id === currentBrandId
+    const angle = -90 + (360 * index) / wheelBrands.length
     const radians = (angle * Math.PI) / 180
     const position: CSSProperties = {
       left: `${50 + Math.cos(radians) * 33}%`,
@@ -91,19 +74,20 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
     return (
       <div
         className={list ? 'brand-wheel__list-cell' : 'brand-wheel__item'}
-        key={item.id}
+        key={id}
         style={list ? undefined : position}
       >
         <button
           type="button"
-          onClick={() => beginClose(destination)}
-          aria-label={item.isMainShop ? 'Main shop, ShopleX BD' : item.brand.name}
-          aria-current={item.isCurrent ? 'page' : undefined}
+          onClick={() => beginClose(`/brand/${slug}`)}
+          aria-label={name}
+          aria-current={isCurrent ? 'page' : undefined}
           title={name}
+          disabled={!slug}
           className={[
             'brand-wheel__entry',
             list ? 'brand-wheel__entry--list' : '',
-            item.isCurrent ? 'brand-wheel__entry--current' : '',
+            isCurrent ? 'brand-wheel__entry--current' : '',
           ].join(' ')}
           style={{ animationDelay: `${CARD_ENTER_DURATION_MS + index * ITEM_STAGGER_MS}ms` }}
         >
@@ -115,27 +99,34 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
             style={!list ? { animationDelay: `${rotationDelay}ms` } : undefined}
           >
             <span className="brand-wheel__avatar" aria-hidden="true">
-              {item.isMainShop ? (
-                <Store className="h-6 w-6" />
-              ) : item.brand.logoUrl ? (
-                <img src={item.brand.logoUrl} alt="" />
+              {logoUrl ? (
+                <img src={logoUrl} alt="" />
               ) : (
-                <span>{item.brand.name.trim().charAt(0).toUpperCase() || '?'}</span>
+                <span>{name.trim().charAt(0).toUpperCase()}</span>
               )}
             </span>
-            {item.isMainShop ? (
-              <span className="brand-wheel__name brand-wheel__name--main">
-                <span>Main shop</span>
-                <span className="brand-wheel__main-wordmark"><BrandName /></span>
-              </span>
-            ) : (
-              <span className="brand-wheel__name">{item.brand.name}</span>
-            )}
+            <span className="brand-wheel__name">{name}</span>
           </span>
         </button>
       </div>
     )
   }
+
+  const mainSiteCenter = (
+    <button
+      type="button"
+      id="brand-wheel-title"
+      onClick={() => beginClose('/')}
+      aria-label="Main site, ShopleX BD"
+      title="Main brand"
+      className={`brand-wheel__main-center${useList ? ' brand-wheel__main-center--list' : ''}`}
+    >
+      <span className="brand-wheel__main-site-name">
+        <BrandName />
+      </span>
+      <span className="brand-wheel__main-site-label">Main brand</span>
+    </button>
+  )
 
   return (
     <div
@@ -164,11 +155,15 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
 
         {useList ? (
           <>
-            <h2 id="brand-wheel-title" className="brand-wheel__title brand-wheel__title--list">
-              Our Brands
-            </h2>
+            {currentBrand ? (
+              mainSiteCenter
+            ) : (
+              <h2 id="brand-wheel-title" className="brand-wheel__title brand-wheel__title--list">
+                Our Brands
+              </h2>
+            )}
             <div className="brand-wheel__grid">
-              {wheelItems.map((item, index) => renderItem(item, index, true))}
+              {wheelBrands.map((brand, index) => renderItem(brand, index, true))}
             </div>
           </>
         ) : (
@@ -177,11 +172,15 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
               className="brand-wheel__rotator"
               style={{ animationDelay: `${rotationDelay}ms` }}
             >
-              {wheelItems.map((item, index) => renderItem(item, index))}
+              {wheelBrands.map((brand, index) => renderItem(brand, index))}
             </div>
-            <h2 id="brand-wheel-title" className="brand-wheel__title brand-wheel__title--center">
-              Our Brands
-            </h2>
+            {currentBrand ? (
+              mainSiteCenter
+            ) : (
+              <h2 id="brand-wheel-title" className="brand-wheel__title brand-wheel__title--center">
+                Our Brands
+              </h2>
+            )}
           </>
         )}
       </section>

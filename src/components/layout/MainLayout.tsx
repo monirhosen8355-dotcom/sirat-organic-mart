@@ -7,7 +7,7 @@ import Footer from './Footer'
 import CustomerSupportChat from '../support/CustomerSupportChat'
 import BrandWheelButton from '../brand/BrandWheelButton'
 import { useCartStore } from '../../store/cartStore'
-import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
+import { useBrandPath } from '../../lib/brand/BrandContext'
 
 const HIDDEN_FOOTER_PATHS = new Set(['/', '/search', '/shop', '/cart'])
 const MAIN_SHOP_PUBLIC_PATHS = new Set([
@@ -32,7 +32,6 @@ function isMainShopPublicPath(pathname: string): boolean {
 
 const MainLayout = () => {
   const location = useLocation()
-  const brand = useBrand()
   const itemCount = useCartStore((state) => state.itemCount())
   const brandHomePath = useBrandPath('/')
   const isBrandPath =
