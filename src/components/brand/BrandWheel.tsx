@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { Brand } from '../../types'
 import BrandName from '../common/BrandName'
+import XMark from './XMark'
 import './BrandWheel.css'
 
 interface BrandWheelProps {
@@ -152,6 +153,8 @@ const BrandWheel = ({ brands, currentBrand, onClose }: BrandWheelProps) => {
         >
           <X className="h-5 w-5" />
         </button>
+
+        <XMark className="brand-wheel__watermark" />
 
         {useList ? (
           <>

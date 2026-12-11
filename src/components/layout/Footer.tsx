@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { MessageCircle, Phone, ShieldCheck, CirclePlay, Camera, BadgeCheck } from 'lucide-react'
 import { DEFAULT_FOOTER_SETTINGS, getFooterSettings } from '../../services/settings/metaPixelSettingsService'
 import type { SiteFooterSettings } from '../../types'
+import xBadge from '../../assets/brand/x-badge.svg'
 import BrandName from '../common/BrandName'
 import { useBrandPath } from '../../lib/brand/BrandContext'
 
@@ -80,9 +81,13 @@ const Footer = () => {
       <div className="store-footer-content mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <div className="store-footer-row flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="store-footer-brand flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--theme-footer-accent)] text-sm font-black text-[color:var(--theme-footer-social-hover-text)]">
-              S
-            </div>
+            <img
+              src={xBadge}
+              alt="ShopleX BD"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-full object-contain"
+            />
             <div className="min-w-0">
               <div className="text-base font-semibold text-[color:var(--theme-footer-text)]">
                 <BrandName />
