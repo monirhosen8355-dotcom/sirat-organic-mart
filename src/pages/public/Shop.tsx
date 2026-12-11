@@ -7,9 +7,13 @@ import type { Product, Category } from '../../types'
 import ProductCard from '../../components/product/ProductCard'
 import { ProductGridSkeleton } from '../../components/common/Skeleton'
 import Button from '../../components/common/Button'
+import { useBrand } from '../../lib/brand/BrandContext'
 
 const Shop = () => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
   const [products, setProducts] = useState<Product[]>([])
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [lastDoc, setLastDoc] = useState<ProductPage['lastDoc']>(null)
@@ -31,10 +35,11 @@ const Shop = () => {
     setIsLoading(true)
     setError(null)
 
-    getProducts({ categoryId: selectedCategoryId ?? undefined })
+    getProducts({ categoryId: selectedCategoryId ?? undefined, brandId })
       .then((page) => {
         if (!cancelled) {
           setProducts(page.products)
+          setLoadedBrandId(brandId)
           setLastDoc(page.lastDoc)
           setHasMore(page.hasMore)
         }
@@ -52,7 +57,7 @@ const Shop = () => {
     return () => {
       cancelled = true
     }
-  }, [selectedCategoryId])
+  }, [selectedCategoryId, brandId])
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true)
@@ -60,8 +65,10 @@ const Shop = () => {
       const page = await getProducts({
         categoryId: selectedCategoryId ?? undefined,
         startAfterDoc: lastDoc,
+        brandId,
       })
       setProducts((prev) => [...prev, ...page.products])
+      setLoadedBrandId(brandId)
       setLastDoc(page.lastDoc)
       setHasMore(page.hasMore)
     } catch (err) {
@@ -72,10 +79,12 @@ const Shop = () => {
     }
   }
 
+  const visibleProducts = loadedBrandId === brandId ? products : []
+
   return (
     <>
       <Helmet>
-        <title>Shop — Shoplexᴮᴰ</title>
+        <title>{brand ? `${brand.name} — Shop` : 'Shop — Shoplexᴮᴰ'}</title>
         <meta name="description" content="All natural and organic products in one place." />
       </Helmet>
 
@@ -125,16 +134,16 @@ const Shop = () => {
           <p className="py-16 text-center text-red-600">{error}</p>
         )}
 
-        {!isLoading && !error && products.length === 0 && (
+        {!isLoading && !error && visibleProducts.length === 0 && (
           <p className="py-16 text-center text-[color:var(--color-text-secondary)]">
             No products found.
           </p>
         )}
 
-        {!isLoading && !error && products.length > 0 && (
+        {!isLoading && !error && visibleProducts.length > 0 && (
           <>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {products.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>

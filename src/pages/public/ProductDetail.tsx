@@ -27,14 +27,20 @@ import Badge from '../../components/common/Badge'
 import { ProductDetailSkeleton } from '../../components/common/Skeleton'
 import { track } from '../../lib/analytics/track'
 import { DEFAULT_FOOTER_SETTINGS, getFooterSettings } from '../../services/settings/metaPixelSettingsService'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 const ProductDetail = () => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
+  const shopPath = useBrandPath('/shop')
+  const returnsPath = useBrandPath('/returns-refunds')
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
   const addItem = useCartStore((state) => state.addItem)
   const { user } = useAuthStore()
 
   const [product, setProduct] = useState<Product | null>(null)
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [reviews, setReviews] = useState<Review[]>([])
   const [quantity, setQuantity] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
@@ -66,14 +72,16 @@ const ProductDetail = () => {
     setNotFound(false)
     setQuantity(1)
 
-    getProductBySlug(slug)
+    getProductBySlug(slug, brandId)
       .then(async (p) => {
         if (cancelled) return
         if (!p) {
           setNotFound(true)
+          setLoadedBrandId(brandId)
           return
         }
         setProduct(p)
+        setLoadedBrandId(brandId)
         track('ViewContent', {
           content_ids: [p.id],
           content_name: p.name,
@@ -86,6 +94,7 @@ const ProductDetail = () => {
       })
       .catch((err) => {
         if (!cancelled) {
+          setLoadedBrandId(brandId)
           setError('পণ্য লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।')
           console.error(err)
         }
@@ -97,7 +106,7 @@ const ProductDetail = () => {
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [slug, brandId])
 
   useEffect(() => {
     const actionsElement = actionsRef.current
@@ -156,7 +165,7 @@ const ProductDetail = () => {
     })
   }
 
-  if (isLoading) {
+  if (isLoading || loadedBrandId !== brandId) {
     return <ProductDetailSkeleton />
   }
 
@@ -164,7 +173,7 @@ const ProductDetail = () => {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-center">
         <p className="text-[color:var(--color-text-secondary)]">পণ্যটি খুঁজে পাওয়া যায়নি।</p>
-        <Link to="/shop" className="text-[color:var(--color-emerald)] underline">
+        <Link to={shopPath} className="text-[color:var(--color-emerald)] underline">
           দোকানে ফিরে যান
         </Link>
       </div>
@@ -243,7 +252,7 @@ const ProductDetail = () => {
   return (
     <>
       <Helmet>
-        <title>{product.seoTitle || product.name} — Shoplexᴮᴰ</title>
+        <title>{brand ? brand.name : `${product.seoTitle || product.name} — Shoplexᴮᴰ`}</title>
         <meta
           name="description"
           content={product.seoDescription || product.shortDescription}
@@ -364,7 +373,7 @@ const ProductDetail = () => {
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--theme-muted-text)]" />
                   ক্যাশ অন ডেলিভারি
                 </div>
-                <Link to="/returns-refunds" className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]">
+                <Link to={returnsPath} className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]">
                   ফেরতের নিয়ম
                 </Link>
                 {footerSettings.whatsapp && (

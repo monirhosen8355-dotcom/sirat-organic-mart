@@ -2,15 +2,19 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Search, Sparkles, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import BrandName from '../common/BrandName'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 const MobileHeader = () => {
   const navigate = useNavigate()
+  const brand = useBrand()
+  const homePath = useBrandPath('/')
+  const searchPath = useBrandPath('/search')
   const [searchQuery, setSearchQuery] = useState('')
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`${searchPath}?q=${encodeURIComponent(searchQuery.trim())}`)
     }
   }
 
@@ -20,17 +24,22 @@ const MobileHeader = () => {
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="flex h-12 items-center justify-between gap-3 px-4">
-        <Link to="/" className="text-lg font-bold text-[color:var(--color-deep-green)]">
-          <BrandName />
+        <Link to={homePath} className="flex min-w-0 items-center gap-2 text-lg font-bold text-[color:var(--color-deep-green)]">
+          {brand ? (
+            <>
+              {brand.logoUrl && <img src={brand.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-contain" />}
+              <span className="truncate">{brand.name}</span>
+            </>
+          ) : <BrandName />}
         </Link>
-        <Link
+        {!brand && <Link
           to="/order-tracking"
           className="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-[color:var(--color-deep-green)] hover:bg-gray-100"
           aria-label="Order Tracking"
         >
           <MapPin className="h-4 w-4" aria-hidden="true" />
           <span>Order Tracking</span>
-        </Link>
+        </Link>}
       </div>
 
       {/* নিচের লাইন — সবসময় দৃশ্যমান pill search (আগে toggle-এর পেছনে লুকানো ছিল) */}

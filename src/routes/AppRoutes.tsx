@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import MainLayout from '../components/layout/MainLayout'
+import BrandLayout from '../components/layout/BrandLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import ProtectedRoute from '../components/common/ProtectedRoute'
 import AdminRoute from '../components/common/AdminRoute'
@@ -105,6 +106,23 @@ const AppRoutes = () => {
           </Route>
 
           <Route path="*" element={<ComingSoon pageName="Page not found (404)" />} />
+        </Route>
+
+        <Route path="/brand/:slug" element={<BrandLayout />}>
+          <Route element={<MainLayout />}>
+            <Route index element={<Home />} />
+            <Route path="shop" element={<Shop />} />
+            <Route path="category/:slug" element={<Category />} />
+            <Route path="product/:slug" element={<ProductDetail />} />
+            <Route path="search" element={<Search />} />
+            <Route path="about" element={<About />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="delivery-information" element={<DeliveryInfo />} />
+            <Route path="returns-refunds" element={<Returns />} />
+            <Route path="privacy-policy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="*" element={<ComingSoon pageName="Page not found (404)" />} />
+          </Route>
         </Route>
 
         {/* ---------- Admin routes ---------- */}

@@ -5,9 +5,15 @@ import { useCartStore } from '../../store/cartStore'
 import { getActiveCategories } from '../../services/categories/categoryService'
 import type { Category } from '../../types'
 import BrandName from '../common/BrandName'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 const Header = () => {
   const navigate = useNavigate()
+  const brand = useBrand()
+  const homePath = useBrandPath('/')
+  const shopPath = useBrandPath('/shop')
+  const searchPath = useBrandPath('/search')
+  const categoryBasePath = useBrandPath('/category')
   const itemCount = useCartStore((state) => state.itemCount())
   const [searchQuery, setSearchQuery] = useState('')
   const [categories, setCategories] = useState<Category[]>([])
@@ -16,6 +22,13 @@ const Header = () => {
 
   useEffect(() => {
     let cancelled = false
+
+    if (brand) {
+      setCategories([])
+      return () => {
+        cancelled = true
+      }
+    }
 
     getActiveCategories()
       .then((cats) => {
@@ -28,7 +41,7 @@ const Header = () => {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [brand?.id])
 
   // Close the dropdown when clicking outside
   useEffect(() => {
@@ -44,7 +57,7 @@ const Header = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`${searchPath}?q=${encodeURIComponent(searchQuery.trim())}`)
     }
   }
 
@@ -60,10 +73,15 @@ const Header = () => {
     <header className="store-header sticky top-0 z-40 hidden border-b border-gray-200 bg-white md:block">
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-6">
         <Link
-          to="/"
+          to={homePath}
           className="flex-shrink-0 text-xl font-bold text-[color:var(--color-deep-green)]"
         >
-          <BrandName />
+          {brand ? (
+            <span className="flex items-center gap-2">
+              {brand.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 rounded-full object-contain" />}
+              <span>{brand.name}</span>
+            </span>
+          ) : <BrandName />}
         </Link>
 
         <form onSubmit={handleSearchSubmit} className="flex-1">
@@ -91,14 +109,16 @@ const Header = () => {
         </form>
 
         <div className="flex flex-shrink-0 items-center gap-5">
-          <Link
-            to="/order-tracking"
-            className="flex items-center gap-2 rounded-full p-2 text-[color:var(--color-deep-green)] hover:bg-gray-100"
-            aria-label="Order Tracking"
-          >
-            <MapPin className="h-5 w-5" aria-hidden="true" />
-            <span className="text-sm font-medium">Order Tracking</span>
-          </Link>
+          {!brand && (
+            <Link
+              to="/order-tracking"
+              className="flex items-center gap-2 rounded-full p-2 text-[color:var(--color-deep-green)] hover:bg-gray-100"
+              aria-label="Order Tracking"
+            >
+              <MapPin className="h-5 w-5" aria-hidden="true" />
+              <span className="text-sm font-medium">Order Tracking</span>
+            </Link>
+          )}
 
           <Link
             to="/cart"
@@ -130,50 +150,52 @@ const Header = () => {
       </div>
 
       {/* নিচের লাইন — All Categories ড্রপডাউন + dynamic category list */}
-      <nav aria-label="ক্যাটাগরি" className="border-t border-gray-100">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-6">
-          <div className="relative flex-shrink-0" ref={categoryMenuRef}>
-            <button
-              type="button"
-              onClick={() => setIsCategoryMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2 py-3 text-sm font-semibold text-[color:var(--color-deep-green)]"
-              aria-expanded={isCategoryMenuOpen}
-            >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              All Categories
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+      {!brand && (
+        <nav aria-label="ক্যাটাগরি" className="border-t border-gray-100">
+          <div className="mx-auto flex max-w-7xl items-center gap-6 px-6">
+            <div className="relative flex-shrink-0" ref={categoryMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsCategoryMenuOpen((prev) => !prev)}
+                className="flex items-center gap-2 py-3 text-sm font-semibold text-[color:var(--color-deep-green)]"
+                aria-expanded={isCategoryMenuOpen}
+              >
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                All Categories
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
 
-            {isCategoryMenuOpen && categories.length > 0 && (
-              <div className="absolute left-0 top-full z-50 w-64 rounded-xl border border-gray-100 bg-white py-2 shadow-lg">
+              {isCategoryMenuOpen && categories.length > 0 && (
+                <div className="absolute left-0 top-full z-50 w-64 rounded-xl border border-gray-100 bg-white py-2 shadow-lg">
+                  {categories.map((cat) => (
+                    <Link
+                      key={cat.id}
+                      to={`${categoryBasePath}/${cat.slug}`}
+                      onClick={() => setIsCategoryMenuOpen(false)}
+                      className="block px-4 py-2 text-sm text-[color:var(--color-text-primary)] hover:bg-gray-50 hover:text-[color:var(--color-emerald)]"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {categories.length > 0 && (
+              <div className="flex items-center gap-6 overflow-x-auto">
+                <NavLink to={shopPath} end className={categoryLinkClass}>
+                  All Products
+                </NavLink>
                 {categories.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`/category/${cat.slug}`}
-                    onClick={() => setIsCategoryMenuOpen(false)}
-                    className="block px-4 py-2 text-sm text-[color:var(--color-text-primary)] hover:bg-gray-50 hover:text-[color:var(--color-emerald)]"
-                  >
+                  <NavLink key={cat.id} to={`${categoryBasePath}/${cat.slug}`} className={categoryLinkClass}>
                     {cat.name}
-                  </Link>
+                  </NavLink>
                 ))}
               </div>
             )}
           </div>
-
-          {categories.length > 0 && (
-            <div className="flex items-center gap-6 overflow-x-auto">
-              <NavLink to="/shop" end className={categoryLinkClass}>
-                All Products
-              </NavLink>
-              {categories.map((cat) => (
-                <NavLink key={cat.id} to={`/category/${cat.slug}`} className={categoryLinkClass}>
-                  {cat.name}
-                </NavLink>
-              ))}
-            </div>
-          )}
-        </div>
-      </nav>
+        </nav>
+      )}
     </header>
   )
 }

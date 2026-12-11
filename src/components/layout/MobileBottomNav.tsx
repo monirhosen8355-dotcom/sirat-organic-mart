@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { Home, Store, Search, ShoppingCart, User } from 'lucide-react'
 import { useCartStore } from '../../store/cartStore'
+import { useBrandPath } from '../../lib/brand/BrandContext'
 
 const navItems = [
   { to: '/', label: 'Home', icon: Home },
@@ -12,6 +13,9 @@ const navItems = [
 
 const MobileBottomNav = () => {
   const itemCount = useCartStore((state) => state.itemCount())
+  const homePath = useBrandPath('/')
+  const searchPath = useBrandPath('/search')
+  const shopPath = useBrandPath('/shop')
 
   return (
     <nav
@@ -20,6 +24,8 @@ const MobileBottomNav = () => {
     >
       <div className="flex h-16 items-center justify-around">
         {navItems.map(({ to, label, icon: Icon }, index) => {
+          const destination =
+            to === '/' ? homePath : to === '/search' ? searchPath : to === '/shop' ? shopPath : to
           const isCart = to === '/cart'
           const isShop = index === 2
           const accessibleLabel =
@@ -28,8 +34,8 @@ const MobileBottomNav = () => {
           return (
             <NavLink
               key={to}
-              to={to}
-              end={to === '/'}
+              to={destination}
+              end={to === '/' || to === homePath}
               aria-label={accessibleLabel}
               className={({ isActive }) =>
                 [

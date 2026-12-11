@@ -6,12 +6,14 @@ import { getThumbnailUrl } from '../../lib/cloudinary/transform'
 import { track } from '../../lib/analytics/track'
 import Card from '../common/Card'
 import Badge from '../common/Badge'
+import { useBrandPath } from '../../lib/brand/BrandContext'
 
 interface ProductCardProps {
   product: Product
 }
 
 const ProductCard = ({ product }: ProductCardProps) => {
+  const productPath = useBrandPath(`/product/${product.slug}`)
   const { isFavorite, toggleFavorite } = useWishlist()
   const favorite = isFavorite(product.id)
   const isAffiliateProduct = product.type === 'affiliate' || Boolean(product.affiliateUrl)
@@ -163,7 +165,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
   if (product.type === 'affiliate') return card
 
-  return <Link to={`/product/${product.slug}`}>{card}</Link>
+  return <Link to={productPath}>{card}</Link>
 }
 
 export default ProductCard

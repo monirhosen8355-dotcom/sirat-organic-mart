@@ -7,12 +7,16 @@ import type { Product } from '../../types'
 import ProductCard from '../../components/product/ProductCard'
 import { ProductGridSkeleton } from '../../components/common/Skeleton'
 import Input from '../../components/common/Input'
+import { useBrand } from '../../lib/brand/BrandContext'
 
 const Search = () => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
   const [searchParams, setSearchParams] = useSearchParams()
   const queryFromUrl = searchParams.get('q') ?? ''
   const [inputValue, setInputValue] = useState(queryFromUrl)
   const [products, setProducts] = useState<Product[]>([])
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,6 +25,7 @@ const Search = () => {
 
     if (!queryFromUrl.trim()) {
       setProducts([])
+      setLoadedBrandId(brandId)
       return
     }
 
@@ -28,9 +33,12 @@ const Search = () => {
     setIsLoading(true)
     setError(null)
 
-    searchProducts(queryFromUrl)
+    searchProducts(queryFromUrl, 20, brandId)
       .then((results) => {
-        if (!cancelled) setProducts(results)
+        if (!cancelled) {
+          setProducts(results)
+          setLoadedBrandId(brandId)
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -45,7 +53,9 @@ const Search = () => {
     return () => {
       cancelled = true
     }
-  }, [queryFromUrl])
+  }, [queryFromUrl, brandId])
+
+  const visibleProducts = loadedBrandId === brandId ? products : []
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -55,7 +65,7 @@ const Search = () => {
   return (
     <>
       <Helmet>
-        <title>Search — Shoplexᴮᴰ</title>
+        <title>{brand ? brand.name : 'Search — Shoplexᴮᴰ'}</title>
       </Helmet>
 
       <div className="mx-auto max-w-7xl px-4 py-6">
@@ -84,15 +94,15 @@ const Search = () => {
           <p className="py-16 text-center text-red-600">{error}</p>
         )}
 
-        {queryFromUrl.trim() && !isLoading && !error && products.length === 0 && (
+        {queryFromUrl.trim() && !isLoading && !error && visibleProducts.length === 0 && (
           <p className="py-16 text-center text-[color:var(--color-text-secondary)]">
             No products found.
           </p>
         )}
 
-        {queryFromUrl.trim() && !isLoading && !error && products.length > 0 && (
+        {queryFromUrl.trim() && !isLoading && !error && visibleProducts.length > 0 && (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            {products.map((product) => (
+            {visibleProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

@@ -8,11 +8,16 @@ import type { Product, Category as CategoryType } from '../../types'
 import ProductCard from '../../components/product/ProductCard'
 import { ProductGridSkeleton } from '../../components/common/Skeleton'
 import Button from '../../components/common/Button'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 const Category = () => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
+  const shopPath = useBrandPath('/shop')
   const { slug } = useParams<{ slug: string }>()
   const [category, setCategory] = useState<CategoryType | null>(null)
   const [products, setProducts] = useState<Product[]>([])
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [lastDoc, setLastDoc] = useState<ProductPage['lastDoc']>(null)
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -39,9 +44,10 @@ const Category = () => {
         }
 
         setCategory(cat)
-        const page = await getProducts({ categoryId: cat.id })
+        const page = await getProducts({ categoryId: cat.id, brandId })
         if (cancelled) return
         setProducts(page.products)
+        setLoadedBrandId(brandId)
         setLastDoc(page.lastDoc)
         setHasMore(page.hasMore)
       } catch (err) {
@@ -58,14 +64,15 @@ const Category = () => {
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [slug, brandId])
 
   const handleLoadMore = async () => {
     if (!category) return
     setIsLoadingMore(true)
     try {
-      const page = await getProducts({ categoryId: category.id, startAfterDoc: lastDoc })
+      const page = await getProducts({ categoryId: category.id, startAfterDoc: lastDoc, brandId })
       setProducts((prev) => [...prev, ...page.products])
+      setLoadedBrandId(brandId)
       setLastDoc(page.lastDoc)
       setHasMore(page.hasMore)
     } catch (err) {
@@ -76,11 +83,13 @@ const Category = () => {
     }
   }
 
+  const visibleProducts = loadedBrandId === brandId ? products : []
+
   if (notFound) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-center">
         <p className="text-[color:var(--color-text-secondary)]">This category could not be found.</p>
-        <Link to="/shop" className="text-[color:var(--color-emerald)] underline">
+        <Link to={shopPath} className="text-[color:var(--color-emerald)] underline">
           Return to Shop
         </Link>
       </div>
@@ -90,7 +99,7 @@ const Category = () => {
   return (
     <>
       <Helmet>
-        <title>{category ? `${category.name} — Shoplexᴮᴰ` : 'Category'}</title>
+        <title>{brand ? brand.name : category ? `${category.name} — Shoplexᴮᴰ` : 'Category'}</title>
         {category?.name && (
           <meta name="description" content={`Browse all products in the ${category.name} category.`} />
         )}
@@ -109,16 +118,16 @@ const Category = () => {
 
         {!isLoading && error && <p className="py-16 text-center text-red-600">{error}</p>}
 
-        {!isLoading && !error && products.length === 0 && (
+        {!isLoading && !error && visibleProducts.length === 0 && (
           <p className="py-16 text-center text-[color:var(--color-text-secondary)]">
             No products were found in this category.
           </p>
         )}
 
-        {!isLoading && !error && products.length > 0 && (
+        {!isLoading && !error && visibleProducts.length > 0 && (
           <>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {products.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>

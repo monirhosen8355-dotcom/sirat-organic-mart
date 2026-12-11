@@ -4,6 +4,36 @@ import { MessageCircle, Phone, ShieldCheck, CirclePlay, Camera, BadgeCheck } fro
 import { DEFAULT_FOOTER_SETTINGS, getFooterSettings } from '../../services/settings/metaPixelSettingsService'
 import type { SiteFooterSettings } from '../../types'
 import BrandName from '../common/BrandName'
+import { useBrandPath } from '../../lib/brand/BrandContext'
+
+const GLOBAL_FOOTER_PATHS = [
+  '/cart',
+  '/checkout',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/account',
+  '/order-tracking',
+  '/order-confirmation',
+]
+
+function FooterQuickLink({ link }: { link: { label: string; href: string } }) {
+  const brandHref = useBrandPath(link.href)
+  const isGlobalPath = GLOBAL_FOOTER_PATHS.some(
+    (path) => link.href === path || link.href.startsWith(`${path}/`)
+  )
+  const isExternal = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(link.href)
+  const href = isGlobalPath || isExternal ? link.href : brandHref
+
+  return (
+    <Link
+      to={href}
+      className="text-[color:var(--theme-footer-muted)] transition-colors hover:text-[color:var(--theme-footer-accent)]"
+    >
+      {link.label}
+    </Link>
+  )
+}
 
 function PaymentBadge({ method }: { method: string }) {
   return (
@@ -18,6 +48,9 @@ function PaymentBadge({ method }: { method: string }) {
 }
 
 const Footer = () => {
+  const privacyPath = useBrandPath('/privacy-policy')
+  const termsPath = useBrandPath('/terms')
+  const returnsPath = useBrandPath('/returns-refunds')
   const [settings, setSettings] = useState<SiteFooterSettings>(DEFAULT_FOOTER_SETTINGS)
 
   useEffect(() => {
@@ -84,9 +117,7 @@ const Footer = () => {
         <div className="store-footer-row mt-4 flex flex-col gap-3 border-t border-[color:var(--theme-border)] pt-3 md:flex-row md:items-center md:justify-between">
           <nav className="store-footer-links flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {quickLinks.map((link) => (
-              <Link key={`${link.label}-${link.href}`} to={link.href} className="text-[color:var(--theme-footer-muted)] transition-colors hover:text-[color:var(--theme-footer-accent)]">
-                {link.label}
-              </Link>
+              <FooterQuickLink key={`${link.label}-${link.href}`} link={link} />
             ))}
           </nav>
 
@@ -129,13 +160,13 @@ const Footer = () => {
         <div className="store-footer-row store-footer-bottom-row mt-3 flex flex-col gap-1 border-t border-[color:var(--theme-border)] pt-3 text-xs text-[color:var(--theme-footer-muted)] md:flex-row md:items-center md:justify-between">
           <span>{settings.copyrightText}</span>
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/privacy-policy" className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
+            <Link to={privacyPath} className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
               Privacy
             </Link>
-            <Link to="/terms" className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
+            <Link to={termsPath} className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
               Terms
             </Link>
-            <Link to="/returns-refunds" className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
+            <Link to={returnsPath} className="transition-colors hover:text-[color:var(--theme-footer-accent)]">
               Refunds
             </Link>
           </div>

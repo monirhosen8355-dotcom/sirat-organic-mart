@@ -3,6 +3,7 @@ import { getRelatedProducts } from '../../services/products/productService'
 import type { Product } from '../../types'
 import ProductCard from './ProductCard'
 import { Skeleton } from '../common/Skeleton'
+import { useBrand } from '../../lib/brand/BrandContext'
 
 interface RelatedProductsProps {
   categoryId: string
@@ -10,18 +11,30 @@ interface RelatedProductsProps {
 }
 
 const RelatedProducts = ({ categoryId, currentProductId }: RelatedProductsProps) => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
   const [products, setProducts] = useState<Product[]>([])
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
     setIsLoading(true)
 
-    getRelatedProducts(categoryId, currentProductId)
+    getRelatedProducts(categoryId, currentProductId, 4, brandId)
       .then((results) => {
-        if (!cancelled) setProducts(results)
+        if (!cancelled) {
+          setProducts(results)
+          setLoadedBrandId(brandId)
+        }
       })
-      .catch((err) => console.error('রিলেটেড প্রোডাক্ট লোড করতে সমস্যা:', err))
+      .catch((err) => {
+        if (!cancelled) {
+          setProducts([])
+          setLoadedBrandId(brandId)
+          console.error('রিলেটেড প্রোডাক্ট লোড করতে সমস্যা:', err)
+        }
+      })
       .finally(() => {
         if (!cancelled) setIsLoading(false)
       })
@@ -29,9 +42,9 @@ const RelatedProducts = ({ categoryId, currentProductId }: RelatedProductsProps)
     return () => {
       cancelled = true
     }
-  }, [categoryId, currentProductId])
+  }, [categoryId, currentProductId, brandId])
 
-  if (isLoading) {
+  if (isLoading || loadedBrandId !== brandId) {
     return (
       <div className="mt-10 border-t border-gray-200 pt-8">
         <h2 className="mb-4 text-lg font-semibold text-[color:var(--color-deep-green)]">

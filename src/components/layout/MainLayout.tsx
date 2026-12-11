@@ -6,14 +6,23 @@ import MobileBottomNav from './MobileBottomNav'
 import Footer from './Footer'
 import CustomerSupportChat from '../support/CustomerSupportChat'
 import { useCartStore } from '../../store/cartStore'
+import { useBrandPath } from '../../lib/brand/BrandContext'
 
 const HIDDEN_FOOTER_PATHS = new Set(['/', '/search', '/shop', '/cart'])
 
 const MainLayout = () => {
   const location = useLocation()
   const itemCount = useCartStore((state) => state.itemCount())
+  const brandHomePath = useBrandPath('/')
+  const isBrandPath =
+    brandHomePath !== '/' &&
+    (location.pathname === brandHomePath ||
+      location.pathname.startsWith(`${brandHomePath}/`))
+  const pathWithinBrand = isBrandPath
+    ? location.pathname.slice(brandHomePath.length) || '/'
+    : location.pathname
   const hideFooterOnMobile =
-    window.innerWidth < 768 && HIDDEN_FOOTER_PATHS.has(location.pathname)
+    window.innerWidth < 768 && HIDDEN_FOOTER_PATHS.has(pathWithinBrand)
 
   return (
     <div className="storefront flex min-h-screen flex-col">

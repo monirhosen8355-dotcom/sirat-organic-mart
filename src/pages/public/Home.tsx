@@ -15,6 +15,7 @@ import { useWishlist } from '../../lib/wishlist/useWishlist'
 import PromoBannerGrid from '../../components/home/PromoBannerGrid'
 import PromoBannerStrip from '../../components/home/PromoBannerStrip'
 import { HomePageSkeleton } from '../../components/common/Skeleton'
+import { useBrand, useBrandPath } from '../../lib/brand/BrandContext'
 
 interface CategorySection {
   category: Category
@@ -22,8 +23,13 @@ interface CategorySection {
 }
 
 const Home = () => {
+  const brand = useBrand()
+  const brandId = brand?.id ?? ''
+  const shopPath = useBrandPath('/shop')
+  const categoryBasePath = useBrandPath('/category')
   const { wishlist } = useWishlist()
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([])
+  const [loadedBrandId, setLoadedBrandId] = useState<string | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [heroBanners, setHeroBanners] = useState<HomeBanner[]>([])
   const [middleBanners, setMiddleBanners] = useState<HomeBanner[]>([])
@@ -36,34 +42,48 @@ const Home = () => {
     let cancelled = false
 
     async function loadHomeData() {
+      setIsLoading(true)
+      setError(null)
       try {
+        const isBrandMode = brand !== null
         const [products, allCategories, hero, middle, triple] = await Promise.all([
-          getFeaturedProducts(8),
-          getActiveCategories(),
-          getActiveBannersByPlacement('hero'),
-          getActiveBannersByPlacement('middle'),
-          getActiveBannersByPlacement('triple'),
+          getFeaturedProducts(8, brandId),
+          isBrandMode ? Promise.resolve([] as Category[]) : getActiveCategories(),
+          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('hero'),
+          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('middle'),
+          isBrandMode ? Promise.resolve([] as HomeBanner[]) : getActiveBannersByPlacement('triple'),
         ])
 
-        const homepageCategories = [...allCategories]
-          .filter((cat) => cat.active && cat.showOnHomepage)
-          .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
+        let sectionData: CategorySection[] = []
+        let resolvedHero: HomeBanner[] = []
+        let resolvedMiddle: HomeBanner[] = []
+        let resolvedTriple: HomeBanner[] = []
 
-        const sectionData = await Promise.all(
-          homepageCategories.map(async (category) => ({
-            category,
-            products: await getProductsByCategoryForHome(category.id, 4),
-          }))
-        )
-        const [resolvedHero, resolvedMiddle, resolvedTriple] = await Promise.all([
-          resolveBannerLinks(hero),
-          resolveBannerLinks(middle),
-          resolveBannerLinks(triple),
-        ])
+        if (!isBrandMode) {
+          const homepageCategories = [...allCategories]
+            .filter((cat) => cat.active && cat.showOnHomepage)
+            .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
+
+          sectionData = await Promise.all(
+            homepageCategories.map(async (category) => ({
+              category,
+              products: await getProductsByCategoryForHome(category.id, 4, brandId),
+            }))
+          )
+          const resolvedBanners = await Promise.all([
+            resolveBannerLinks(hero),
+            resolveBannerLinks(middle),
+            resolveBannerLinks(triple),
+          ])
+          resolvedHero = resolvedBanners[0]
+          resolvedMiddle = resolvedBanners[1]
+          resolvedTriple = resolvedBanners[2]
+        }
 
         if (!cancelled) {
           setFeaturedProducts(products)
-          setCategories(allCategories.filter((cat) => cat.active))
+          setLoadedBrandId(brandId)
+          setCategories(isBrandMode ? [] : allCategories.filter((cat) => cat.active))
           setHeroBanners(resolvedHero)
           setMiddleBanners(resolvedMiddle)
           setTripleBanners(resolvedTriple)
@@ -83,16 +103,17 @@ const Home = () => {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [brand, brandId])
 
-  const sortedFeaturedProducts = [...featuredProducts].sort(
+  const visibleFeaturedProducts = loadedBrandId === brandId ? featuredProducts : []
+  const sortedFeaturedProducts = [...visibleFeaturedProducts].sort(
     (a, b) => Number(wishlist.includes(b.id)) - Number(wishlist.includes(a.id))
   )
 
   return (
     <>
       <Helmet>
-        <title>Shoplexᴮᴰ — Natural and Organic Products Online</title>
+        <title>{brand?.name ?? 'Shoplexᴮᴰ — Natural and Organic Products Online'}</title>
         <meta
           name="description"
           content="Shoplexᴮᴰ — a trusted online store for natural and organic products. Shop easily with cash on delivery."
@@ -105,21 +126,21 @@ const Home = () => {
       </Helmet>
 
       {/* Hero Banner — admin panel থেকে ব্যানার সেট করা থাকলেই শুধু দেখাবে, না থাকলে কিছুই render হবে না */}
-      {heroBanners.length > 0 && (
+      {!brand && heroBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
           <HeroBannerCarousel banners={heroBanners} />
         </section>
       )}
 
       {/* Categories */}
-      {categories.length > 0 && (
+      {!brand && categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-6 pb-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-[color:var(--color-deep-green)]">
               Categories
             </h2>
             <Link
-              to="/shop"
+              to={shopPath}
               className="text-sm font-medium text-[color:var(--color-emerald)] hover:text-[color:var(--color-deep-green)]"
             >
               View all
@@ -129,7 +150,7 @@ const Home = () => {
             {categories.map((cat) => (
               <Link
                 key={cat.id}
-                to={`/category/${cat.slug}`}
+                to={`${categoryBasePath}/${cat.slug}`}
                 className="flex min-w-[90px] flex-col items-center gap-2"
               >
                 {cat.imageUrl ? (
@@ -151,7 +172,7 @@ const Home = () => {
         </section>
       )}
 
-      {middleBanners.length > 0 && (
+      {!brand && middleBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-8">
           <PromoBannerGrid banners={middleBanners} />
         </section>
@@ -184,13 +205,13 @@ const Home = () => {
         )}
       </section>
 
-      {tripleBanners.length > 0 && (
+      {!brand && tripleBanners.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-8">
           <PromoBannerStrip banners={tripleBanners} />
         </section>
       )}
 
-      {categorySections.length > 0 &&
+      {!brand && categorySections.length > 0 &&
         categorySections.map(({ category, products }) => (
           <section key={category.id} className="mx-auto max-w-7xl px-4 py-8">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -198,7 +219,7 @@ const Home = () => {
                 {category.name}
               </h2>
               <Link
-                to={`/category/${category.slug}`}
+                to={`${categoryBasePath}/${category.slug}`}
                 className="text-sm font-medium text-[color:var(--color-emerald)] hover:text-[color:var(--color-deep-green)]"
               >
                 View all
