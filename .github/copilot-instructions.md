@@ -23,3 +23,11 @@
 - Keep Bangla text in Hind Siliguri.
 - Use theme variables instead of hard-coded colors in storefront UI.
 - Keep changes small and focused, and report results in short points.
+
+## Brands system rules
+- Never change theme files (`src/styles`, `src/lib/theme`), orders/cart/checkout logic, or auth unless the task explicitly asks.
+- Do not change existing UI unless the task explicitly asks.
+- The main shop uses `brandId === ''`.
+- Brand products must never appear in the main shop, search, related products, or another brand's slug lookup.
+- Keep changes small and focused.
+- Always list every file changed or created.

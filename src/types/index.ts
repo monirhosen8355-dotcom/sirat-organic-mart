@@ -69,6 +69,7 @@ export interface Product {
   categoryId: string
   images: string[] // Cloudinary URLs
   brand?: string
+  brandId?: string
   keywords?: string[]
   tags?: string[]
   featured: boolean
@@ -107,6 +108,8 @@ export type OrderStatus =
 
 export interface OrderItem {
   productId: string
+  brandId?: string
+  brandName?: string
   name: string
   image: string
   price: number // purchase-time snapshot
@@ -123,6 +126,8 @@ export interface OrderStatusHistoryEntry {
 
 export interface Order {
   id: string
+  brandId?: string
+  brandName?: string
   userId?: string // guest হলে undefined
   customerName: string
   customerPhone: string
@@ -279,8 +284,12 @@ export interface SupportMessage {
 export interface Brand {
   id: string
   name: string
+  slug: string
   logoUrl: string
+  description: string
   linkUrl?: string
   order: number
   active: boolean
+  createdAt: number
+  updatedAt: number
 }

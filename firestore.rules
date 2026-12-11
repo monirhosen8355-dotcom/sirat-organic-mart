@@ -115,8 +115,8 @@ service cloud.firestore {
 
     // ---------- brands (public read active brands, admin write) ----------
     match /brands/{brandId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow read: if resource.data.active == true || isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     // ---------- homeBanners (public read active banners, admin write) ----------
