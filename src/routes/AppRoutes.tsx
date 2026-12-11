@@ -38,6 +38,7 @@ const Addresses = lazy(() => import('../pages/account/Addresses'))
 const AdminLogin = lazy(() => import('../pages/admin/AdminLogin'))
 const Dashboard = lazy(() => import('../pages/admin/Dashboard'))
 const Categories = lazy(() => import('../pages/admin/Categories'))
+const Brands = lazy(() => import('../pages/admin/Brands'))
 const HomeBanners = lazy(() => import('../pages/admin/HomeBanners'))
 const Products = lazy(() => import('../pages/admin/Products'))
 const ProductForm = lazy(() => import('../pages/admin/ProductForm'))
@@ -118,6 +119,7 @@ const AppRoutes = () => {
             <Route path="/admin/products/:id/affiliate" element={<AffiliateProductForm />} />
             <Route path="/admin/products/:id" element={<ProductForm />} />
                         <Route path="/admin/categories" element={<Categories />} />
+            <Route path="/admin/brands" element={<Brands />} />
             <Route path="/admin/home-banners" element={<HomeBanners />} />
             <Route path="/admin/orders" element={<AdminOrders />} />
             <Route path="/admin/incomplete-orders" element={<IncompleteOrders />} />

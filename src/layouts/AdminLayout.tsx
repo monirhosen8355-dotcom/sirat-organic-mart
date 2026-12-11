@@ -18,6 +18,7 @@ import {
   MessageCircle,
   PhoneCall,
   Palette,
+  Tags,
 } from 'lucide-react'
 import { auth } from '../lib/firebase/config'
 import BrandName from '../components/common/BrandName'
@@ -28,6 +29,7 @@ const navItems = [
   { to: '/admin/home-banners', label: 'Homepage banners', icon: Image },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  { to: '/admin/brands', label: 'Brands', icon: Tags },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { to: '/admin/incomplete-orders', label: 'অসম্পূর্ণ অর্ডার', icon: PhoneCall, count: true },
   { to: '/admin/customer-support', label: 'Customer Support', icon: MessageCircle },
