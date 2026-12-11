@@ -17,6 +17,7 @@ import {
   Settings,
   MessageCircle,
   PhoneCall,
+  Palette,
 } from 'lucide-react'
 import { auth } from '../lib/firebase/config'
 import BrandName from '../components/common/BrandName'
@@ -33,6 +34,7 @@ const navItems = [
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { to: '/admin/settings', label: 'Meta Pixel', icon: Radio },
+  { to: '/admin/themes', label: 'Themes', icon: Palette },
   { to: '/admin/site-settings', label: 'Site settings', icon: Settings },
   { to: '/admin/legal-pages', label: 'Legal pages', icon: FileText },
 ]
@@ -120,7 +122,7 @@ const AdminLayout = () => {
   )
 
   return (
-    <div className="flex min-h-screen items-start bg-[color:var(--color-natural-bg)]">
+    <div className="admin-layout flex min-h-screen items-start bg-[color:var(--color-natural-bg)]">
       {/* ---------- Desktop sidebar (আগের মতোই, অপরিবর্তিত) ---------- */}
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-gray-200 bg-white md:flex">
         {sidebarContent}

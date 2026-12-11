@@ -16,7 +16,7 @@ const MainLayout = () => {
     window.innerWidth < 768 && HIDDEN_FOOTER_PATHS.has(location.pathname)
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="storefront flex min-h-screen flex-col">
       <Header />
       <MobileHeader />
 
@@ -29,11 +29,11 @@ const MainLayout = () => {
       <Link
         to="/cart"
         aria-label={`Cart, ${itemCount} items`}
-        className="fixed bottom-24 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[color:var(--color-emerald)] text-white shadow-lg transition hover:scale-[1.02] hover:shadow-xl md:bottom-6 md:right-6 md:h-16 md:w-16"
+        className="floating-cart-button fixed bottom-24 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[color:var(--color-emerald)] text-white shadow-lg transition hover:scale-[1.02] hover:shadow-xl md:bottom-6 md:right-6 md:h-16 md:w-16"
       >
         <ShoppingCart className="h-6 w-6 md:h-7 md:w-7" />
         {itemCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
+          <span className="cart-count-badge absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
             {itemCount}
           </span>
         )}

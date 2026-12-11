@@ -22,7 +22,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   secondary:
     'bg-[color:var(--color-deep-green)] text-white shadow-sm hover:opacity-90 hover:shadow-md focus-visible:ring-[color:var(--color-deep-green)]',
   outline:
-    'border border-[color:var(--color-emerald)] text-[color:var(--color-emerald)] bg-transparent hover:bg-[color:var(--color-emerald)]/10 focus-visible:ring-[color:var(--color-emerald)]',
+    'border border-[color:var(--color-emerald)] text-[color:var(--theme-text)] bg-transparent hover:bg-[color:var(--color-emerald)]/10 focus-visible:ring-[color:var(--color-emerald)]',
   ghost:
     'bg-transparent text-[color:var(--color-text-primary)] hover:bg-black/5 focus-visible:ring-[color:var(--color-emerald)]',
   danger:

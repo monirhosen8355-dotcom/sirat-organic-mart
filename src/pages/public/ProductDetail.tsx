@@ -361,7 +361,7 @@ const ProductDetail = () => {
 
               <div className="mt-5 grid grid-cols-2 gap-2 border-t border-gray-100 pt-4 text-xs sm:grid-cols-4 sm:text-sm">
                 <div className="col-span-2 flex items-center gap-2 text-[color:var(--color-text-secondary)] sm:col-span-1">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--color-emerald)]" />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--theme-muted-text)]" />
                   ক্যাশ অন ডেলিভারি
                 </div>
                 <Link to="/returns-refunds" className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]">
@@ -374,7 +374,7 @@ const ProductDetail = () => {
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-emerald)]"
                   >
-                    <MessageCircle className="h-4 w-4 text-green-600" />
+                    <MessageCircle className="h-4 w-4 text-[color:var(--theme-muted-text)]" />
                     হোয়াটসঅ্যাপ
                   </a>
                 )}
@@ -391,12 +391,12 @@ const ProductDetail = () => {
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-semibold text-[color:var(--color-deep-green)]">
               <span className="flex items-center gap-2">
-                <PackageCheck className="h-5 w-5 text-emerald-600" />
+                <PackageCheck className="h-5 w-5 text-[color:var(--theme-muted-text)]" />
                 বিস্তারিত
               </span>
               <span className="text-xl text-[color:var(--color-text-secondary)] transition-transform group-open:rotate-45">+</span>
             </summary>
-            <div className="whitespace-pre-line border-t border-gray-100 py-4 text-sm leading-7 text-[color:var(--color-text-primary)]">
+            <div className="product-description whitespace-pre-line border-t border-gray-100 py-4 text-sm leading-7 text-[color:var(--theme-text)]">
               {product.fullDescription || product.shortDescription}
             </div>
           </details>
@@ -461,7 +461,7 @@ const ProductDetail = () => {
       </div>
 
       {showStickyActions && (
-        <div className="fixed inset-x-0 bottom-16 z-50 border-t border-gray-100 bg-white/95 px-3 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur md:hidden">
+        <div className="fixed inset-x-0 bottom-16 z-50 border-t border-gray-100 bg-white/95 px-3 py-2 shadow-[var(--theme-shadow-medium)] backdrop-blur md:hidden">
           <div className="mx-auto max-w-7xl pb-[env(safe-area-inset-bottom)]">
             {product.type === 'affiliate' ? (
               product.affiliateUrl && (

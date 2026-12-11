@@ -73,7 +73,7 @@ const HeroBannerCarousel = ({ banners, intervalMs = 3000 }: HeroBannerCarouselPr
               />
               {hasOverlayText && (
                 <>
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/10" />
+                  <div className="hero-banner-overlay absolute inset-0" />
                   <div className="absolute inset-0 flex items-end p-4 md:p-8">
                     <div className="max-w-md text-white">
                       {banner.title && (

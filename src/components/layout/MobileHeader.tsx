@@ -16,7 +16,7 @@ const MobileHeader = () => {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-gray-200 bg-white md:hidden"
+      className="store-mobile-header sticky top-0 z-40 border-b border-gray-200 bg-white md:hidden"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="flex h-12 items-center justify-between gap-3 px-4">

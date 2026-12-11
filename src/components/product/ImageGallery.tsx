@@ -109,7 +109,7 @@ const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
   return (
     <div className="flex flex-col gap-4">
       <div
-        className="relative aspect-square w-full touch-pan-y overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-[0_12px_36px_rgba(16,24,40,0.08)] lg:aspect-square"
+        className="product-gallery relative aspect-square w-full touch-pan-y overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-[var(--theme-shadow-medium)] lg:aspect-square"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -1,6 +1,6 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db } from '../../lib/firebase/config'
-import type { MetaPixelSettings, SiteFooterSettings } from '../../types'
+import type { MetaPixelSettings, SiteFooterSettings, ThemeId } from '../../types'
 
 const META_PIXEL_SETTINGS_COLLECTION = 'siteSettings'
 const META_PIXEL_SETTINGS_DOC_ID = 'metaPixel'
@@ -96,6 +96,52 @@ export async function getFooterSettings(): Promise<SiteFooterSettings> {
   }
 }
 
+export async function getSiteTheme(): Promise<ThemeId> {
+  const snapshot = await getDoc(doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID))
+  const data = snapshot.data()
+  const theme = data?.theme
+  if (isThemeId(theme) && normalizeRemovedThemes(data?.removedThemes).includes(theme)) return 'classic'
+  return isThemeId(theme) ? theme : 'classic'
+}
+
+export async function getRemovedThemes(): Promise<ThemeId[]> {
+  const snapshot = await getDoc(doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID))
+  return normalizeRemovedThemes(snapshot.data()?.removedThemes)
+}
+
+export async function saveRemovedThemes(themes: readonly string[]): Promise<ThemeId[]> {
+  const removedThemes = normalizeRemovedThemes(themes)
+  await setDoc(
+    doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID),
+    { removedThemes },
+    { merge: true }
+  )
+  return removedThemes
+}
+
+export async function saveSiteTheme(theme: ThemeId): Promise<void> {
+  await setDoc(
+    doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID),
+    { theme },
+    { merge: true }
+  )
+}
+
+function isThemeId(value: unknown): value is ThemeId {
+  return value === 'classic' || value === 'luxe' || value === 'minimal' ||
+    value === 'organic' || value === 'bold' || value === 'royal' ||
+    value === 'skyline' || value === 'emerald' || value === 'rose' ||
+    value === 'coral' || value === 'midnight' || value === 'lavender' ||
+    value === 'mocha' || value === 'graphite' || value === 'wine' ||
+    value === 'forest' || value === 'slate' || value === 'sand' ||
+    value === 'petrol' || value === 'olive' || value === 'plum'
+}
+
+function normalizeRemovedThemes(value: unknown): ThemeId[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((theme): theme is ThemeId => isThemeId(theme) && theme !== 'classic'))]
+}
+
 export async function saveFooterSettings(data: SiteFooterSettings): Promise<SiteFooterSettings> {
   const payload: SiteFooterSettings = {
     ...DEFAULT_FOOTER_SETTINGS,
@@ -122,6 +168,6 @@ export async function saveFooterSettings(data: SiteFooterSettings): Promise<Site
         : DEFAULT_FOOTER_SETTINGS.trustItems,
   }
 
-  await setDoc(doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID), payload)
+  await setDoc(doc(db, META_PIXEL_SETTINGS_COLLECTION, FOOTER_SETTINGS_DOC_ID), payload, { merge: true })
   return payload
 }

@@ -16,6 +16,19 @@
     <title>Shoplexᴮᴰ — Natural and Organic Products</title>
   </head>
   <body>
+    <script>
+      try {
+        const preview = localStorage.getItem('shoplex-theme-preview')
+        const cached = localStorage.getItem('shoplex-theme')
+        const theme = preview || cached
+        const removedThemes = JSON.parse(localStorage.getItem('shoplex-removed-themes') || '[]')
+        const availableThemes = ['classic', 'luxe', 'minimal', 'organic', 'bold', 'royal', 'skyline', 'emerald', 'rose', 'coral', 'midnight', 'lavender', 'mocha', 'graphite', 'wine', 'forest', 'slate', 'sand', 'petrol', 'olive', 'plum']
+        document.documentElement.dataset.theme =
+          availableThemes.includes(theme) && !removedThemes.includes(theme) ? theme : 'classic'
+      } catch {
+        document.documentElement.dataset.theme = 'classic'
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

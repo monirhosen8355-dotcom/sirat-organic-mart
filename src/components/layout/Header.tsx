@@ -57,7 +57,7 @@ const Header = () => {
     ].join(' ')
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-gray-200 bg-white md:block">
+    <header className="store-header sticky top-0 z-40 hidden border-b border-gray-200 bg-white md:block">
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-6">
         <Link
           to="/"

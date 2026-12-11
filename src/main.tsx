@@ -4,10 +4,13 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import { initAuthListener } from './store/authStore'
 import { initAnalytics } from './lib/analytics/track'
+import { initializeSiteTheme } from './lib/theme/themeService'
 import './index.css'
+import './styles/themes.css'
 
 initAuthListener()
 void initAnalytics()
+void initializeSiteTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,11 +25,12 @@ createRoot(document.getElementById('root')!).render(
         },
         success: {
           iconTheme: {
-            primary: '#10B981',
-            secondary: '#FFFFFF',
+            primary: 'var(--theme-primary)',
+            secondary: 'var(--theme-button-text)',
           },
         },
       }}
+      containerClassName="store-toaster"
     />
   </StrictMode>
 )

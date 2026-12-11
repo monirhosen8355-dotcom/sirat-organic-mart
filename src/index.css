@@ -2,31 +2,29 @@
 
 @theme {
   /* ---------- বিদ্যমান color/font token — অপরিবর্তিত ---------- */
-  --color-emerald: #10B981;
-  --color-deep-green: #14532D;
-  --color-natural-bg: #F7FAF7;
-  --color-text-primary: #111827;
-  --color-text-secondary: #6B7280;
+  --color-emerald: var(--theme-primary, #10B981);
+  --color-deep-green: var(--theme-primary-hover, #14532D);
+  --color-natural-bg: var(--theme-background, #F7FAF7);
+  --color-text-primary: var(--theme-text, #111827);
+  --color-text-secondary: var(--theme-muted-text, #6B7280);
 
   --font-sans: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
 
   /* ---------- accent color ---------- */
-  --color-sale: #DC2626;
-  --color-sale-bg: #FEF2F2;
+  --color-sale: var(--theme-badge-text, #DC2626);
+  --color-sale-bg: var(--theme-badge-background, #FEF2F2);
 
   /* ---------- border-radius scale ---------- */
-  --radius-card: 1rem;
-  --radius-button: 0.625rem;
+  --radius-card: var(--theme-radius-medium, 1rem);
+  --radius-button: var(--theme-radius-small, 0.625rem);
   --radius-badge: 9999px;
 
   /* ---------- shadow scale ---------- */
-  --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.06),
-    0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-card: var(--theme-shadow-soft, 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04));
 
-  --shadow-card-hover: 0 8px 24px rgba(17, 24, 39, 0.10),
-    0 2px 6px rgba(17, 24, 39, 0.06);
+  --shadow-card-hover: var(--theme-shadow-medium, 0 8px 24px rgba(17, 24, 39, 0.10), 0 2px 6px rgba(17, 24, 39, 0.06));
 
-  --shadow-banner: 0 12px 32px rgba(20, 83, 45, 0.14);
+  --shadow-banner: var(--theme-shadow-banner, 0 12px 32px rgba(20, 83, 45, 0.14));
 
   /* ---------- spacing rhythm ---------- */
   --spacing-section: 3rem;
@@ -37,7 +35,7 @@ body {
   margin: 0;
   background-color: var(--color-natural-bg);
   color: var(--color-text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--theme-body-font, var(--font-sans));
   -webkit-font-smoothing: antialiased;
 }
 
@@ -84,7 +82,7 @@ body {
   top: 50%;
   width: 0.12em;
   height: 1.15em;
-  background: #000;
+  background: var(--theme-brand-mark, #000);
   border-radius: 999px;
   transform-origin: center;
 }
@@ -110,6 +108,6 @@ body {
   bottom: 100%;
   width: 100%;
   height: 0.48em;
-  background: #000;
+  background: var(--theme-brand-mark, #000);
   border-radius: 999px;
 }

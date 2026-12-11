@@ -62,13 +62,13 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const hasRating = displayRating > 0
 
   const card = (
-    <Card hoverable padded={false} className="overflow-hidden">
+    <Card hoverable padded={false} className="product-card overflow-hidden">
         <div className="relative aspect-square w-full overflow-hidden bg-[color:var(--color-natural-bg)] p-3">
           <img
             src={getThumbnailUrl(product.images[0] ?? '')}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full rounded-card object-contain"
+            className="product-card-image h-full w-full rounded-card object-contain"
           />
           {hasDiscount && (
             <Badge variant="sale" className="absolute left-2 top-2">
@@ -125,7 +125,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
           {displayPrice !== undefined && (
             <div className="flex items-center gap-2">
-              <span className="text-lg font-semibold text-[color:var(--color-deep-green)]">
+              <span className="product-price text-lg font-semibold text-[color:var(--color-deep-green)]">
                 {isAffiliateProduct
                   ? `৳${displayPrice}`
                   : `${product.priceCurrency ? `${product.priceCurrency} ` : '৳'}${displayPrice}`}

@@ -189,6 +189,29 @@ export interface MetaPixelSettings {
   updatedBy?: string
 }
 
+export type ThemeId =
+  | 'classic'
+  | 'luxe'
+  | 'minimal'
+  | 'organic'
+  | 'bold'
+  | 'royal'
+  | 'skyline'
+  | 'emerald'
+  | 'rose'
+  | 'coral'
+  | 'midnight'
+  | 'lavender'
+  | 'mocha'
+  | 'graphite'
+  | 'wine'
+  | 'forest'
+  | 'slate'
+  | 'sand'
+  | 'petrol'
+  | 'olive'
+  | 'plum'
+
 export interface FooterLink {
   label: string
   href: string
@@ -214,6 +237,8 @@ export interface SiteFooterSettings {
   copyrightText: string
   updatedAt: number
   updatedBy?: string
+  theme?: ThemeId
+  removedThemes?: ThemeId[]
 }
 
 // ---------- Customer Support ----------

@@ -49,6 +49,7 @@ const Customers = lazy(() => import('../pages/admin/Customers'))
 const Coupons = lazy(() => import('../pages/admin/Coupons'))
 const MetaPixelSettings = lazy(() => import('../pages/admin/MetaPixelSettings'))
 const SiteSettings = lazy(() => import('../pages/admin/SiteSettings'))
+const Themes = lazy(() => import('../pages/admin/Themes'))
 const CustomerSupport = lazy(() => import('../pages/admin/CustomerSupport'))
 const LegalPages = lazy(() => import('../pages/admin/LegalPages'))
 
@@ -106,7 +107,7 @@ const AppRoutes = () => {
         </Route>
 
         {/* ---------- Admin routes ---------- */}
-        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/login" element={<div className="admin-layout min-h-screen"><AdminLogin /></div>} />
 
         <Route element={<AdminRoute />}>
           <Route element={<AdminLayout />}>
@@ -124,6 +125,7 @@ const AppRoutes = () => {
             <Route path="/admin/customers" element={<Customers />} />
             <Route path="/admin/coupons" element={<Coupons />} />
             <Route path="/admin/settings" element={<MetaPixelSettings />} />
+            <Route path="/admin/themes" element={<Themes />} />
             <Route path="/admin/site-settings" element={<SiteSettings />} />
             <Route path="/admin/customer-support" element={<CustomerSupport />} />
             <Route path="/admin/legal-pages" element={<LegalPages />} />
